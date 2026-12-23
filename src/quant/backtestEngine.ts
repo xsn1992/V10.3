@@ -4947,7 +4947,8 @@ function runCoreSimulation(
   recordDetails: boolean,
   customStockDataset?: RealStockDataset | null,
   v6Tuning?: Partial<V6TuningParams>,
-  captureBaseSnaps = 0
+  captureBaseSnaps = 0,
+  captureDailyTargets = false
 ) {
   const useV4 = Boolean(config.useV4StockAlpha && config.useV3AlphaEnhancement);
   const useV10 = Boolean(config.useV10Alpha && useV4);
@@ -4978,7 +4979,8 @@ function runCoreSimulation(
           resolvedStockDataset,
           { ...v6p, satDomRepl: 0, satBondCarve: 0, satDirectShare: 0 },
           2,
-          null
+          null,
+          false
         );
         return {
           capturedSnaps: sub.capturedSnaps,
@@ -4994,7 +4996,8 @@ function runCoreSimulation(
     customStockDataset,
     v6Tuning,
     captureBaseSnaps,
-    coreBookSim
+    coreBookSim,
+    captureDailyTargets
   );
 }
 
@@ -5005,8 +5008,11 @@ function runCoreSimulationPass(
   customStockDataset?: RealStockDataset | null,
   v6Tuning?: Partial<V6TuningParams>,
   captureBaseSnaps = 0,
-  coreBookSim: CoreBookSnapCarrier | null = null
+  coreBookSim: CoreBookSnapCarrier | null = null,
+  captureDailyTargets = false
 ) {
+  const dailyTargetsByDate: Record<string, Record<string, number>> | undefined =
+    captureDailyTargets ? {} : undefined;
   const etfIdxById = new Map<string, number>();
   const etfMetaById = new Map<string, RealEtfMeta>();
   for (const e of dataset.etfs) {
@@ -5552,6 +5558,10 @@ function runCoreSimulationPass(
         v6p.keepStockBudgetFirst
       );
       snap.targetWeights = rawTargetWeights;
+    }
+
+    if (dailyTargetsByDate) {
+      dailyTargetsByDate[barDate] = { ...rawTargetWeights };
     }
 
     // 1. Mark-to-market entering portfolio at t open (only previously held positions earn overnight gap)
@@ -7166,6 +7176,7 @@ function runCoreSimulationPass(
     profitFactor,
     avgTurnover,
     totalCostPct,
+    dailyTargetsByDate,
     series,
     evalSamples,
     allocEffectSum,
@@ -7517,12 +7528,15 @@ function buildBlendedV10Ult8Sim(
 ) {
   const k = V10_ULT8_SLEEVES.length;
   const sleeveCfg: BacktestConfig = { ...config, v10Profile: 'growth' };
+  // Round-14 winner (SA_sq_zlag_h10_b02, #1 dual-universe minCal=2.66 vs 2.44):
+  // Run the 8 sleeves in continuous weight space (strictLotExecMode: 0) and quantize
+  // ONCE at the single merged ¥100k account boundary to eliminate double-quantization.
   const primarySim = runCoreSimulation(
     dataset,
     sleeveCfg,
     captureDetails,
     customStockDataset,
-    V10_ULT8_SLEEVES[0].tuning
+    { ...V10_ULT8_SLEEVES[0].tuning, strictLotExecMode: 0 }
   );
   const n = primarySim.series.length;
   if (n < 2) return primarySim;
@@ -7540,7 +7554,7 @@ function buildBlendedV10Ult8Sim(
       sleeveCfg,
       false,
       customStockDataset,
-      V10_ULT8_SLEEVES[sIdx].tuning
+      { ...V10_ULT8_SLEEVES[sIdx].tuning, strictLotExecMode: 0 }
     );
     const sn = Math.min(n, sub.series.length);
     const nv = new Array<number>(n);
@@ -7683,9 +7697,13 @@ function buildBlendedV10Ult8Sim(
         if (prevQty === targetQty) continue;
         const isFullEntry = prevQty < 100 && targetQty >= 100;
         const isFullExit = prevQty >= 100 && targetQty < 100;
-        if (!isFullEntry && !isFullExit && Math.abs(targetW - prevW) < 0.02) continue;
         const px = priceAtBar(id, barIdx);
         if (!(px > 0)) continue;
+        // Skip tiny partial rebalances (<3% drift or <¥3,500) to avoid ¥5 min-commission churn
+        if (!isFullEntry && !isFullExit) {
+          if (Math.abs(targetW - prevW) < 0.03) continue;
+          if (Math.abs(targetQty - prevQty) * px < 3500) continue;
+        }
         if (targetQty < prevQty) {
           pendingSells.push({ id, prevQty, nextQty: targetQty, prevW, nextW: targetW, px, isFullExit });
         } else {
@@ -7977,7 +7995,8 @@ export function evalCoreSimulationMetrics(
   userConfig: Partial<BacktestConfig> = {},
   customDataset?: RealMarketDataset,
   customStockDataset?: RealStockDataset | null,
-  v6Tuning?: Partial<V6TuningParams>
+  v6Tuning?: Partial<V6TuningParams>,
+  captureDailyTargets = false
 ) {
   const config: BacktestConfig = {
     ...DEFAULT_BACKTEST_CONFIG,
@@ -7991,7 +8010,7 @@ export function evalCoreSimulationMetrics(
     !v6Tuning;
   const sim = isV10Ensemble
     ? buildBlendedV10Ult8Sim(dataset, config, false, customStockDataset)
-    : runCoreSimulation(dataset, config, false, customStockDataset, v6Tuning);
+    : runCoreSimulation(dataset, config, false, customStockDataset, v6Tuning, 0, captureDailyTargets);
   const yearlyStats = computeYearlyStats(sim.series, dataset.tradingDaysPerYear);
   const y26 = yearlyStats.find((y) => y.year === '2026');
   return {
@@ -8000,10 +8019,15 @@ export function evalCoreSimulationMetrics(
     sharpe: sim.sharpe,
     calmar: sim.calmar,
     annualVol: sim.annualVol,
+    avgTurnover: sim.avgTurnover,
+    totalCostPct: sim.totalCostPct,
     y2026: y26?.strategyReturn ?? 0,
     y2026Dd: y26?.maxDrawdown ?? 0,
     yearlyStats,
     series: sim.series,
+    ...(captureDailyTargets && 'dailyTargetsByDate' in sim
+      ? { dailyTargetsByDate: sim.dailyTargetsByDate }
+      : {}),
   };
 }
 
@@ -8415,7 +8439,8 @@ function generateExecutionOrders(
     const isStock = Boolean(stockMeta);
     const prevWeight = lastPoint.activeWeights[id] ?? 0;
     let targetWeight = nextTargets[id] ?? 0;
-    if (Math.abs(targetWeight - prevWeight) < 0.025 && !(prevWeight > 0.005 && targetWeight <= 0.005)) {
+    const orderDriftBand = config.v10Profile === 'ensemble' ? 0.03 : 0.025;
+    if (Math.abs(targetWeight - prevWeight) < orderDriftBand && !(prevWeight > 0.005 && targetWeight <= 0.005)) {
       targetWeight = prevWeight;
     }
     if (targetWeight < 0.005 && prevWeight < 0.005) continue;
