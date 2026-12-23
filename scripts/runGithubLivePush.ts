@@ -66,7 +66,7 @@ function resolveStrategyTarget() {
   }
   return {
     shortTag: 'V10',
-    label: 'V10无前视',
+    label: 'V10无前视 · 八核 Top-7 集成',
     config: STRATEGY_V10_CONFIG,
   };
 }
