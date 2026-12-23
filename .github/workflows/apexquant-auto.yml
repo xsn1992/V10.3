@@ -16,7 +16,7 @@ on:
   workflow_dispatch:
     inputs:
       push_summary:
-        description: 'Force send a test/16:00 summary email to enabled channels'
+        description: 'Force send a test/16:00 summary alert to DingTalk'
         type: boolean
         default: true
       sync_history:
@@ -103,13 +103,6 @@ jobs:
           PUSH_FEISHU_SECRET: ${{ secrets.PUSH_FEISHU_SECRET }}
           PUSH_WEBHOOK_ENABLED: ${{ secrets.PUSH_WEBHOOK_ENABLED || 'false' }}
           PUSH_WEBHOOK_URL: ${{ secrets.PUSH_WEBHOOK_URL }}
-          PUSH_EMAIL_ENABLED: ${{ secrets.PUSH_EMAIL_ENABLED || 'false' }}
-          PUSH_SMTP_HOST: ${{ secrets.PUSH_SMTP_HOST || secrets.EMAIL_SMTP_SERVER || 'smtp.qq.com' }}
-          PUSH_SMTP_PORT: ${{ secrets.PUSH_SMTP_PORT || secrets.EMAIL_SMTP_PORT || '465' }}
-          PUSH_SMTP_SECURE: ${{ secrets.PUSH_SMTP_SECURE || 'true' }}
-          PUSH_SMTP_USER: ${{ secrets.PUSH_SMTP_USER || secrets.EMAIL_SENDER }}
-          PUSH_SMTP_PASS: ${{ secrets.PUSH_SMTP_PASS || secrets.EMAIL_AUTH_CODE }}
-          PUSH_EMAIL_TO: ${{ secrets.PUSH_EMAIL_TO || secrets.EMAIL_RECEIVER }}
         run: npx tsx scripts/runGithubLivePush.ts
 
       - name: Commit updated V10 live trade ledger
@@ -261,13 +254,6 @@ jobs:
           PUSH_FEISHU_SECRET: ${{ secrets.PUSH_FEISHU_SECRET }}
           PUSH_WEBHOOK_ENABLED: ${{ secrets.PUSH_WEBHOOK_ENABLED || 'false' }}
           PUSH_WEBHOOK_URL: ${{ secrets.PUSH_WEBHOOK_URL }}
-          PUSH_EMAIL_ENABLED: ${{ secrets.PUSH_EMAIL_ENABLED || 'false' }}
-          PUSH_SMTP_HOST: ${{ secrets.PUSH_SMTP_HOST || secrets.EMAIL_SMTP_SERVER || 'smtp.qq.com' }}
-          PUSH_SMTP_PORT: ${{ secrets.PUSH_SMTP_PORT || secrets.EMAIL_SMTP_PORT || '465' }}
-          PUSH_SMTP_SECURE: ${{ secrets.PUSH_SMTP_SECURE || 'true' }}
-          PUSH_SMTP_USER: ${{ secrets.PUSH_SMTP_USER || secrets.EMAIL_SENDER }}
-          PUSH_SMTP_PASS: ${{ secrets.PUSH_SMTP_PASS || secrets.EMAIL_AUTH_CODE }}
-          PUSH_EMAIL_TO: ${{ secrets.PUSH_EMAIL_TO || secrets.EMAIL_RECEIVER }}
         run: npx tsx scripts/runGithubLivePush.ts
 
       - name: Commit updated V10 live trade ledger
@@ -366,13 +352,6 @@ jobs:
           PUSH_FEISHU_SECRET: ${{ secrets.PUSH_FEISHU_SECRET }}
           PUSH_WEBHOOK_ENABLED: ${{ secrets.PUSH_WEBHOOK_ENABLED || 'false' }}
           PUSH_WEBHOOK_URL: ${{ secrets.PUSH_WEBHOOK_URL }}
-          PUSH_EMAIL_ENABLED: ${{ secrets.PUSH_EMAIL_ENABLED || 'false' }}
-          PUSH_SMTP_HOST: ${{ secrets.PUSH_SMTP_HOST || secrets.EMAIL_SMTP_SERVER || 'smtp.qq.com' }}
-          PUSH_SMTP_PORT: ${{ secrets.PUSH_SMTP_PORT || secrets.EMAIL_SMTP_PORT || '465' }}
-          PUSH_SMTP_SECURE: ${{ secrets.PUSH_SMTP_SECURE || 'true' }}
-          PUSH_SMTP_USER: ${{ secrets.PUSH_SMTP_USER || secrets.EMAIL_SENDER }}
-          PUSH_SMTP_PASS: ${{ secrets.PUSH_SMTP_PASS || secrets.EMAIL_AUTH_CODE }}
-          PUSH_EMAIL_TO: ${{ secrets.PUSH_EMAIL_TO || secrets.EMAIL_RECEIVER }}
         run: npx tsx scripts/runGithubLivePush.ts
 
       - name: Commit updated V10 live trade ledger

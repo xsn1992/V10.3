@@ -245,7 +245,7 @@ export const LivePushMonitorPanel: React.FC<LivePushMonitorPanelProps> = ({
       } else if (data?.sentCount === 0 && (data?.results?.length ?? 0) === 0) {
         setFeedback({
           type: 'err',
-          text: '请至少勾选启用一个推送通道（Webhook / 钉钉 / 飞书 / 邮箱）并填写地址后测试。',
+          text: '请至少勾选启用一个推送通道（钉钉 / 飞书 / 自定义 Webhook）并填写地址后测试。',
         });
       } else {
         const summary = (data.results as Array<{ channel: string; ok: boolean; detail: string }>)
@@ -312,7 +312,7 @@ export const LivePushMonitorPanel: React.FC<LivePushMonitorPanelProps> = ({
             </h3>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            交易日（周一至周五）北京时间 09:00–11:35 / 12:55–15:35（午休 11:36–12:54 自动暂停）通过腾讯/新浪分批容错行情接口刷新全池现价，覆盖开盘前 TWAP 信号（09:00–09:34）、盘中止损/止盈与尾盘/收盘调仓（14:48–15:35），每笔成交独立触发邮件/群通知。
+            交易日（周一至周五）北京时间 09:00–11:35 / 12:55–15:35（午休 11:36–12:54 自动暂停）通过腾讯/新浪分批容错行情接口刷新全池现价，覆盖开盘前 TWAP 信号（09:00–09:34）、盘中止损/止盈与尾盘/收盘调仓（14:48–15:35），每笔成交与 16:00 收盘汇总统一推送钉钉机器人。
           </p>
         </div>
 
@@ -379,10 +379,9 @@ export const LivePushMonitorPanel: React.FC<LivePushMonitorPanelProps> = ({
           >
             {(
               [
-                { id: 'dingtalk', label: '钉钉机器人', enabled: form.dingtalkEnabled },
+                { id: 'dingtalk', label: '钉钉机器人（主通道）', enabled: form.dingtalkEnabled },
                 { id: 'feishu', label: '飞书机器人', enabled: form.feishuEnabled },
                 { id: 'webhook', label: '自定义 Webhook', enabled: form.webhookEnabled },
-                { id: 'email', label: '邮箱推送 (SMTP)', enabled: form.emailEnabled },
               ] as const
             ).map((ch) => (
               <button
@@ -523,106 +522,6 @@ export const LivePushMonitorPanel: React.FC<LivePushMonitorPanelProps> = ({
                   }
                   className="w-full px-3 py-2 font-mono border border-slate-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-600"
                 />
-              </div>
-            </div>
-          )}
-
-          {activeChannel === 'email' && (
-            <div className="space-y-3 text-xs">
-              <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-800">
-                <input
-                  type="checkbox"
-                  checked={form.emailEnabled}
-                  onChange={(e) =>
-                    setForm((p) => ({ ...p, emailEnabled: e.target.checked }))
-                  }
-                  className="h-4 w-4 accent-blue-700"
-                />
-                启用 SMTP 邮件自动推送（QQ邮箱 / 163邮箱 / Gmail 授权码）
-              </label>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="sm:col-span-2">
-                  <label htmlFor="smtp-host" className="block text-slate-600 mb-1">
-                    SMTP 服务器地址
-                  </label>
-                  <input
-                    id="smtp-host"
-                    type="text"
-                    placeholder="smtp.gmail.com 或 smtp.qq.com"
-                    value={form.smtpHost}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, smtpHost: e.target.value }))
-                    }
-                    className="w-full px-3 py-1.5 font-mono border border-slate-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="smtp-port" className="block text-slate-600 mb-1">
-                    端口 (SSL常用465)
-                  </label>
-                  <input
-                    id="smtp-port"
-                    type="number"
-                    min={1}
-                    max={65535}
-                    value={form.smtpPort}
-                    onChange={(e) =>
-                      setForm((p) => ({
-                        ...p,
-                        smtpPort: Number(e.target.value) || 465,
-                        smtpSecure: Number(e.target.value) === 465,
-                      }))
-                    }
-                    className="w-full px-3 py-1.5 font-mono border border-slate-300 rounded-md"
-                  />
-                </div>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label htmlFor="smtp-user" className="block text-slate-600 mb-1">
-                    发件邮箱
-                  </label>
-                  <input
-                    id="smtp-user"
-                    type="email"
-                    placeholder="sender@qq.com"
-                    value={form.smtpUser}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, smtpUser: e.target.value }))
-                    }
-                    className="w-full px-3 py-1.5 font-mono border border-slate-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="smtp-pass" className="block text-slate-600 mb-1">
-                    SMTP 授权码/密码
-                  </label>
-                  <input
-                    id="smtp-pass"
-                    type="password"
-                    placeholder="邮箱SMTP授权码"
-                    value={form.smtpPass}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, smtpPass: e.target.value }))
-                    }
-                    className="w-full px-3 py-1.5 font-mono border border-slate-300 rounded-md"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="email-to" className="block text-slate-600 mb-1">
-                    接收告警邮箱
-                  </label>
-                  <input
-                    id="email-to"
-                    type="email"
-                    placeholder="trader@example.com"
-                    value={form.emailTo}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, emailTo: e.target.value }))
-                    }
-                    className="w-full px-3 py-1.5 font-mono border border-slate-300 rounded-md"
-                  />
-                </div>
               </div>
             </div>
           )}

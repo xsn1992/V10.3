@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import nodemailer from 'nodemailer';
 import {
   formatTradeExecPushMarkdown,
   getTradingSessionStatus,
@@ -27,49 +26,22 @@ function parseEnvBool(val: string | undefined, fallback: boolean): boolean {
   return fallback;
 }
 
-const envSmtpHost = (
-  process.env.PUSH_SMTP_HOST ||
-  process.env.EMAIL_SMTP_SERVER ||
-  'smtp.qq.com'
-).trim();
-const envSmtpPort =
-  Number(process.env.PUSH_SMTP_PORT || process.env.EMAIL_SMTP_PORT || 465) || 465;
-const envSmtpSecure = parseEnvBool(process.env.PUSH_SMTP_SECURE, envSmtpPort === 465);
-const envSmtpUser = (
-  process.env.PUSH_SMTP_USER ||
-  process.env.EMAIL_SENDER ||
-  ''
-).trim();
-const envSmtpPass = (
-  process.env.PUSH_SMTP_PASS ||
-  process.env.EMAIL_AUTH_CODE ||
-  ''
-).trim();
-const envEmailTo = (
-  process.env.PUSH_EMAIL_TO ||
-  process.env.EMAIL_RECEIVER ||
-  ''
-).trim();
-const hasCompleteEmailEnv = Boolean(
-  envSmtpHost && envSmtpUser && envSmtpPass && envEmailTo
-);
-
 const DEFAULT_PUSH_CONFIG: PushChannelConfig = {
   webhookEnabled: parseEnvBool(process.env.PUSH_WEBHOOK_ENABLED, false),
   webhookUrl: (process.env.PUSH_WEBHOOK_URL || '').trim(),
-  dingtalkEnabled: parseEnvBool(process.env.PUSH_DINGTALK_ENABLED, false),
+  dingtalkEnabled: parseEnvBool(process.env.PUSH_DINGTALK_ENABLED, true),
   dingtalkWebhook: (process.env.PUSH_DINGTALK_WEBHOOK || '').trim(),
   dingtalkSecret: (process.env.PUSH_DINGTALK_SECRET || '').trim(),
   feishuEnabled: parseEnvBool(process.env.PUSH_FEISHU_ENABLED, false),
   feishuWebhook: (process.env.PUSH_FEISHU_WEBHOOK || '').trim(),
   feishuSecret: (process.env.PUSH_FEISHU_SECRET || '').trim(),
-  emailEnabled: parseEnvBool(process.env.PUSH_EMAIL_ENABLED, hasCompleteEmailEnv),
-  smtpHost: envSmtpHost,
-  smtpPort: envSmtpPort,
-  smtpSecure: envSmtpSecure,
-  smtpUser: envSmtpUser,
-  smtpPass: envSmtpPass,
-  emailTo: envEmailTo,
+  emailEnabled: false,
+  smtpHost: '',
+  smtpPort: 465,
+  smtpSecure: true,
+  smtpUser: '',
+  smtpPass: '',
+  emailTo: '',
   autoRefreshInSession: parseEnvBool(process.env.PUSH_AUTO_REFRESH, true),
 };
 
@@ -84,7 +56,7 @@ function loadPushConfig(): PushChannelConfig {
       const parsed = JSON.parse(
         fs.readFileSync(CONFIG_PATH, 'utf8')
       ) as Partial<PushChannelConfig>;
-      cachedPushConfig = { ...DEFAULT_PUSH_CONFIG, ...parsed };
+      cachedPushConfig = { ...DEFAULT_PUSH_CONFIG, ...parsed, emailEnabled: false };
       return cachedPushConfig;
     }
   } catch {
@@ -139,10 +111,7 @@ export function savePushConfig(
     incoming.feishuEnabled !== undefined
       ? Boolean(incoming.feishuEnabled)
       : prev.feishuEnabled;
-  const emailEnabled =
-    incoming.emailEnabled !== undefined
-      ? Boolean(incoming.emailEnabled)
-      : prev.emailEnabled;
+  const emailEnabled = false;
 
   if (webhookEnabled || nextWebhookUrl) {
     if (nextWebhookUrl) {
@@ -171,24 +140,6 @@ export function savePushConfig(
     }
   }
 
-  const smtpPort = Number(incoming.smtpPort ?? prev.smtpPort ?? 465);
-  if (!Number.isInteger(smtpPort) || smtpPort < 1 || smtpPort > 65535) {
-    return { ok: false, error: 'SMTP 端口号无效（需在 1~65535 之间）' };
-  }
-
-  const smtpHost = cleanStr(incoming.smtpHost, prev.smtpHost);
-  const smtpUser = cleanStr(incoming.smtpUser, prev.smtpUser);
-  const emailTo = cleanStr(incoming.emailTo, prev.emailTo);
-  if (smtpHost) {
-    const smtpHostChk = isAllowedOutboundUrl(`https://${smtpHost}`);
-    if (!smtpHostChk.ok) {
-      return { ok: false, error: `SMTP 服务器地址无效: ${smtpHostChk.error}` };
-    }
-  }
-  if (emailEnabled && (!smtpHost || !smtpUser || !emailTo)) {
-    return { ok: false, error: '已开启邮箱推送，请填写 SMTP 服务器、发件账号与收件邮箱' };
-  }
-
   const keepOrReplaceSecret = (val: unknown, oldVal: string) => {
     if (typeof val !== 'string') return oldVal;
     const trimmed = val.trim();
@@ -206,15 +157,12 @@ export function savePushConfig(
     feishuWebhook: nextFeishuUrl,
     feishuSecret: keepOrReplaceSecret(incoming.feishuSecret, prev.feishuSecret),
     emailEnabled,
-    smtpHost,
-    smtpPort,
-    smtpSecure:
-      incoming.smtpSecure !== undefined
-        ? Boolean(incoming.smtpSecure)
-        : prev.smtpSecure,
-    smtpUser,
-    smtpPass: keepOrReplaceSecret(incoming.smtpPass, prev.smtpPass),
-    emailTo,
+    smtpHost: '',
+    smtpPort: 465,
+    smtpSecure: true,
+    smtpUser: '',
+    smtpPass: '',
+    emailTo: '',
     autoRefreshInSession:
       incoming.autoRefreshInSession !== undefined
         ? Boolean(incoming.autoRefreshInSession)
@@ -346,7 +294,7 @@ export async function dispatchToEnabledChannels(params: {
         const targetUrl = cfg.dingtalkSecret
           ? signDingTalkWebhookUrl(chk.url.toString(), cfg.dingtalkSecret)
           : chk.url.toString();
-        const kw = (process.env.PUSH_DINGTALK_KEYWORD || '').trim();
+        const kw = (process.env.PUSH_DINGTALK_KEYWORD ?? 'V10').trim();
         const dtTitle = kw && !msg.title.includes(kw) ? `[${kw}] ${msg.title}` : msg.title;
         const dtText = kw && !msg.markdown.includes(kw) ? `**[${kw}]**\n\n${msg.markdown}` : msg.markdown;
         const resp = await fetch(targetUrl, {
@@ -432,45 +380,6 @@ export async function dispatchToEnabledChannels(params: {
     }
   }
 
-  if (cfg.emailEnabled && cfg.smtpHost && cfg.smtpUser && cfg.emailTo) {
-    try {
-      const transporter = nodemailer.createTransport({
-        host: cfg.smtpHost,
-        port: cfg.smtpPort,
-        secure: cfg.smtpSecure,
-        auth: {
-          user: cfg.smtpUser,
-          pass: cfg.smtpPass,
-        },
-        connectionTimeout: 8000,
-      });
-      await transporter.sendMail({
-        from: cfg.smtpUser,
-        to: cfg.emailTo,
-        subject: msg.title,
-        text: msg.plainText,
-        html: msg.html,
-      });
-      const detail = `已发送至 ${cfg.emailTo}`;
-      results.push({ channel: '邮件SMTP', ok: true, detail });
-      recordDispatch({
-        triggerSource: params.triggerSource,
-        channel: '邮件SMTP',
-        ok: true,
-        summary: `${msg.title} · ${detail}`,
-      });
-    } catch (err) {
-      const detail = err instanceof Error ? err.message : 'SMTP 邮件发送失败';
-      results.push({ channel: '邮件SMTP', ok: false, detail });
-      recordDispatch({
-        triggerSource: params.triggerSource,
-        channel: '邮件SMTP',
-        ok: false,
-        summary: detail,
-      });
-    }
-  }
-
   return {
     sentCount: results.filter((r) => r.ok).length,
     results,
@@ -497,8 +406,7 @@ export async function detectAndPushNewTradeSignals(params: {
     params.forceChannelsEnabled ||
     cfg.webhookEnabled ||
     cfg.dingtalkEnabled ||
-    cfg.feishuEnabled ||
-    cfg.emailEnabled;
+    cfg.feishuEnabled;
   if (!anyEnabled) return { pushedTrades: 0, pushedOrders: 0, results: [] };
 
   const sender = params.dispatchFn ?? dispatchToEnabledChannels;
@@ -556,9 +464,9 @@ export async function detectAndPushNewTradeSignals(params: {
       dispatchedTradeKeys.add(`T|${t.date}|${t.code}|${t.side}|${t.execTime}`);
       pushedTrades++;
     }
-    // Brief polite pause between consecutive SMTP emails to avoid QQ SMTP rate limits
+    // Brief polite pause between consecutive DingTalk messages to stay within robot rate limits (20/min)
     if (i < newTrades.length - 1 && !params.dispatchFn) {
-      await new Promise((r) => setTimeout(r, 350));
+      await new Promise((r) => setTimeout(r, 500));
     }
   }
 

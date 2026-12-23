@@ -76,12 +76,6 @@ function parseBoolEnv(val: string | undefined): boolean {
   return ['1', 'true', 'yes'].includes(val.trim().toLowerCase());
 }
 
-function maskEmail(email: string): string {
-  const at = email.indexOf('@');
-  if (at <= 1) return email ? '***' : '(unset)';
-  return `${email.slice(0, 2)}***${email.slice(at)}`;
-}
-
 function sleep(ms: number): Promise<void> {
   return ms > 0 ? new Promise((r) => setTimeout(r, ms)) : Promise.resolve();
 }
@@ -202,12 +196,11 @@ async function runSingleTick(opts: {
 
   const pushCfg = getInternalPushConfig();
   const hasChannel =
-    pushCfg.webhookEnabled ||
     pushCfg.dingtalkEnabled ||
     pushCfg.feishuEnabled ||
-    pushCfg.emailEnabled;
+    pushCfg.webhookEnabled;
   console.log(
-    `[AV10] Channels: email=${pushCfg.emailEnabled} (${pushCfg.smtpHost}:${pushCfg.smtpPort} ${maskEmail(pushCfg.smtpUser)} -> ${maskEmail(pushCfg.emailTo)}), dingtalk=${pushCfg.dingtalkEnabled}, feishu=${pushCfg.feishuEnabled}, webhook=${pushCfg.webhookEnabled}`
+    `[AV10] Channels: dingtalk=${pushCfg.dingtalkEnabled} (webhookSet=${Boolean(pushCfg.dingtalkWebhook)}, secretSet=${Boolean(pushCfg.dingtalkSecret)}), feishu=${pushCfg.feishuEnabled}, webhook=${pushCfg.webhookEnabled}`
   );
   if (!hasChannel && !dryRun) {
     console.log(
@@ -415,7 +408,7 @@ async function runSingleTick(opts: {
     dailySummarySent,
     note:
       pushedTrades > 0
-        ? `成交 ${pushedTrades} 笔并已即时推送邮箱（附 ${cleanHeldPositions.length} 只实盘持仓）`
+        ? `成交 ${pushedTrades} 笔并已即时推送钉钉（附 ${cleanHeldPositions.length} 只实盘持仓）`
         : dailySummarySent
           ? `16:00 每日持仓与交易汇总已发送（当日成交 ${todayTradesCount} 笔 · 持仓 ${cleanHeldPositions.length} 只）`
           : pushedOrders > 0
