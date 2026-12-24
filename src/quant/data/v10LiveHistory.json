@@ -2,8 +2,8 @@
   "strategyVersion": "v10",
   "strategyLabel": "v10.0 零前视10万实盘Alpha",
   "initialCapital": 100000,
-  "updatedAt": "2026-12-24 15:08:38",
-  "lastSummarySentDate": "2026-12-23",
+  "updatedAt": "2026-12-24 23:07:58",
+  "lastSummarySentDate": "2026-12-24",
   "dispatchedKeys": [
     "T|2026-12-23|002887.SZ|REDUCE|09:35:00",
     "T|2026-12-23|002200.SZ|SELL|09:35:00",
@@ -8263,6 +8263,29 @@
       "reason": "多因子优胜动态轮动调出"
     },
     {
+      "tradeKey": "T|2026-03-27|159518.SZ|SELL|09:35:00",
+      "recordedAt": "2026-12-24 23:07:58",
+      "date": "2026-03-27",
+      "execTime": "09:35:00",
+      "execWindow": "早盘TWAP优先先卖 (09:35–09:37 · 避开09:30/14:50)",
+      "code": "159518.SZ",
+      "name": "标普油气",
+      "sector": "跨境QDII/港股(T+0)",
+      "assetType": "etf",
+      "side": "SELL",
+      "shares": 900,
+      "execPrice": 1.449,
+      "amountRmb": 1304,
+      "feeRmb": 0.13,
+      "prevWeightPct": 1.28,
+      "targetWeightPct": 0,
+      "avgCostPrice": 1.418,
+      "realizedPnlRmb": 28,
+      "realizedPnlPct": 2.19,
+      "holdingDays": 1,
+      "reason": "[v10.3 八核iv120] 合并目标权重单账户100股整手卖出"
+    },
+    {
       "tradeKey": "T|2026-03-27|159651.SZ|ADD|09:36:30",
       "recordedAt": "2026-12-21 23:56:01",
       "date": "2026-03-27",
@@ -8398,6 +8421,29 @@
       "realizedPnlRmb": null,
       "realizedPnlPct": null,
       "holdingDays": 2,
+      "reason": "[v10.3 八核iv120] 合并目标权重单账户100股整手买入"
+    },
+    {
+      "tradeKey": "T|2026-03-30|159518.SZ|BUY|09:36:30",
+      "recordedAt": "2026-12-24 23:07:58",
+      "date": "2026-03-30",
+      "execTime": "09:36:30",
+      "execWindow": "资金到位TWAP分批后买 (09:36–09:40 · 避开09:30/14:50)",
+      "code": "159518.SZ",
+      "name": "标普油气",
+      "sector": "跨境QDII/港股(T+0)",
+      "assetType": "etf",
+      "side": "BUY",
+      "shares": 4400,
+      "execPrice": 1.516,
+      "amountRmb": 6670,
+      "feeRmb": 0.67,
+      "prevWeightPct": 0,
+      "targetWeightPct": 6.67,
+      "avgCostPrice": 1.516,
+      "realizedPnlRmb": null,
+      "realizedPnlPct": null,
+      "holdingDays": 0,
       "reason": "[v10.3 八核iv120] 合并目标权重单账户100股整手买入"
     },
     {
@@ -26390,7 +26436,7 @@
   "dailySnapshots": [
     {
       "date": "2026-01-05",
-      "nav": 43.3971,
+      "nav": 43.7945,
       "equityRmb": 100000,
       "csi300Nav": 1.2141,
       "dailyReturnPct": 1.73,
@@ -26405,7 +26451,7 @@
     },
     {
       "date": "2026-01-06",
-      "nav": 43.3021,
+      "nav": 43.6985,
       "equityRmb": 99781,
       "csi300Nav": 1.2328,
       "dailyReturnPct": -0.17,
@@ -26420,7 +26466,7 @@
     },
     {
       "date": "2026-01-07",
-      "nav": 43.4421,
+      "nav": 43.8399,
       "equityRmb": 100104,
       "csi300Nav": 1.2292,
       "dailyReturnPct": 0.24,
@@ -26435,7 +26481,7 @@
     },
     {
       "date": "2026-01-08",
-      "nav": 43.8268,
+      "nav": 44.228,
       "equityRmb": 100990,
       "csi300Nav": 1.2192,
       "dailyReturnPct": 0.8,
@@ -26450,7 +26496,7 @@
     },
     {
       "date": "2026-01-09",
-      "nav": 44.3686,
+      "nav": 44.7749,
       "equityRmb": 102239,
       "csi300Nav": 1.2247,
       "dailyReturnPct": 1.11,
@@ -26465,7 +26511,7 @@
     },
     {
       "date": "2026-01-12",
-      "nav": 44.9595,
+      "nav": 45.3711,
       "equityRmb": 103600,
       "csi300Nav": 1.2326,
       "dailyReturnPct": 1.54,
@@ -26480,7 +26526,7 @@
     },
     {
       "date": "2026-01-13",
-      "nav": 45.4075,
+      "nav": 45.8232,
       "equityRmb": 104632,
       "csi300Nav": 1.2252,
       "dailyReturnPct": 1.02,
@@ -26495,7 +26541,7 @@
     },
     {
       "date": "2026-01-14",
-      "nav": 45.0357,
+      "nav": 45.448,
       "equityRmb": 103776,
       "csi300Nav": 1.2203,
       "dailyReturnPct": -0.82,
@@ -26510,7 +26556,7 @@
     },
     {
       "date": "2026-01-15",
-      "nav": 45.0402,
+      "nav": 45.4526,
       "equityRmb": 103786,
       "csi300Nav": 1.2227,
       "dailyReturnPct": 0.03,
@@ -26525,7 +26571,7 @@
     },
     {
       "date": "2026-01-16",
-      "nav": 44.9984,
+      "nav": 45.4104,
       "equityRmb": 103690,
       "csi300Nav": 1.2177,
       "dailyReturnPct": -0.06,
@@ -26540,7 +26586,7 @@
     },
     {
       "date": "2026-01-19",
-      "nav": 45.4809,
+      "nav": 45.8973,
       "equityRmb": 104802,
       "csi300Nav": 1.2184,
       "dailyReturnPct": 1.11,
@@ -26555,7 +26601,7 @@
     },
     {
       "date": "2026-01-20",
-      "nav": 46.0282,
+      "nav": 46.4496,
       "equityRmb": 106063,
       "csi300Nav": 1.2144,
       "dailyReturnPct": 1.22,
@@ -26570,7 +26616,7 @@
     },
     {
       "date": "2026-01-21",
-      "nav": 46.5286,
+      "nav": 46.9546,
       "equityRmb": 107216,
       "csi300Nav": 1.2154,
       "dailyReturnPct": 0.92,
@@ -26585,7 +26631,7 @@
     },
     {
       "date": "2026-01-22",
-      "nav": 46.998,
+      "nav": 47.4283,
       "equityRmb": 108298,
       "csi300Nav": 1.2156,
       "dailyReturnPct": 1.03,
@@ -26600,7 +26646,7 @@
     },
     {
       "date": "2026-01-23",
-      "nav": 46.8158,
+      "nav": 47.2444,
       "equityRmb": 107878,
       "csi300Nav": 1.2101,
       "dailyReturnPct": -0.39,
@@ -26615,7 +26661,7 @@
     },
     {
       "date": "2026-01-26",
-      "nav": 46.5546,
+      "nav": 46.9809,
       "equityRmb": 107276,
       "csi300Nav": 1.2113,
       "dailyReturnPct": -0.41,
@@ -26630,7 +26676,7 @@
     },
     {
       "date": "2026-01-27",
-      "nav": 46.37,
+      "nav": 46.7946,
       "equityRmb": 106850,
       "csi300Nav": 1.211,
       "dailyReturnPct": -0.46,
@@ -26645,7 +26691,7 @@
     },
     {
       "date": "2026-01-28",
-      "nav": 46.1443,
+      "nav": 46.5668,
       "equityRmb": 106330,
       "csi300Nav": 1.2141,
       "dailyReturnPct": -0.56,
@@ -26660,7 +26706,7 @@
     },
     {
       "date": "2026-01-29",
-      "nav": 45.516,
+      "nav": 45.9327,
       "equityRmb": 104882,
       "csi300Nav": 1.2234,
       "dailyReturnPct": -1.88,
@@ -26675,7 +26721,7 @@
     },
     {
       "date": "2026-01-30",
-      "nav": 46.3298,
+      "nav": 46.754,
       "equityRmb": 106758,
       "csi300Nav": 1.2111,
       "dailyReturnPct": 2.22,
@@ -26690,7 +26736,7 @@
     },
     {
       "date": "2026-02-02",
-      "nav": 45.5751,
+      "nav": 45.9923,
       "equityRmb": 105019,
       "csi300Nav": 1.1853,
       "dailyReturnPct": -1.62,
@@ -26705,7 +26751,7 @@
     },
     {
       "date": "2026-02-03",
-      "nav": 46.504,
+      "nav": 46.9297,
       "equityRmb": 107159,
       "csi300Nav": 1.1992,
       "dailyReturnPct": 2.07,
@@ -26720,7 +26766,7 @@
     },
     {
       "date": "2026-02-04",
-      "nav": 46.2856,
+      "nav": 46.7094,
       "equityRmb": 106656,
       "csi300Nav": 1.2092,
       "dailyReturnPct": -0.47,
@@ -26735,7 +26781,7 @@
     },
     {
       "date": "2026-02-05",
-      "nav": 46.4698,
+      "nav": 46.8953,
       "equityRmb": 107080,
       "csi300Nav": 1.2019,
       "dailyReturnPct": 0.47,
@@ -26750,7 +26796,7 @@
     },
     {
       "date": "2026-02-06",
-      "nav": 46.3323,
+      "nav": 46.7565,
       "equityRmb": 106763,
       "csi300Nav": 1.195,
       "dailyReturnPct": -0.29,
@@ -26765,7 +26811,7 @@
     },
     {
       "date": "2026-02-09",
-      "nav": 47.2137,
+      "nav": 47.646,
       "equityRmb": 108795,
       "csi300Nav": 1.2144,
       "dailyReturnPct": 1.88,
@@ -26780,7 +26826,7 @@
     },
     {
       "date": "2026-02-10",
-      "nav": 46.9259,
+      "nav": 47.3556,
       "equityRmb": 108131,
       "csi300Nav": 1.2157,
       "dailyReturnPct": -0.6,
@@ -26795,7 +26841,7 @@
     },
     {
       "date": "2026-02-11",
-      "nav": 46.6564,
+      "nav": 47.0836,
       "equityRmb": 107510,
       "csi300Nav": 1.2131,
       "dailyReturnPct": -0.57,
@@ -26810,7 +26856,7 @@
     },
     {
       "date": "2026-02-12",
-      "nav": 46.4373,
+      "nav": 46.8624,
       "equityRmb": 107005,
       "csi300Nav": 1.2145,
       "dailyReturnPct": -0.77,
@@ -26825,7 +26871,7 @@
     },
     {
       "date": "2026-02-13",
-      "nav": 46.2055,
+      "nav": 46.6286,
       "equityRmb": 106471,
       "csi300Nav": 1.1993,
       "dailyReturnPct": -0.53,
@@ -26840,7 +26886,7 @@
     },
     {
       "date": "2026-02-24",
-      "nav": 46.5425,
+      "nav": 46.9686,
       "equityRmb": 107248,
       "csi300Nav": 1.2114,
       "dailyReturnPct": 0.46,
@@ -26855,7 +26901,7 @@
     },
     {
       "date": "2026-02-25",
-      "nav": 46.5724,
+      "nav": 46.9988,
       "equityRmb": 107317,
       "csi300Nav": 1.2187,
       "dailyReturnPct": -0.18,
@@ -26870,7 +26916,7 @@
     },
     {
       "date": "2026-02-26",
-      "nav": 46.4521,
+      "nav": 46.8774,
       "equityRmb": 107040,
       "csi300Nav": 1.2164,
       "dailyReturnPct": -0.24,
@@ -26885,7 +26931,7 @@
     },
     {
       "date": "2026-02-27",
-      "nav": 46.6788,
+      "nav": 47.1061,
       "equityRmb": 107562,
       "csi300Nav": 1.2122,
       "dailyReturnPct": 0,
@@ -26900,7 +26946,7 @@
     },
     {
       "date": "2026-03-02",
-      "nav": 45.9949,
+      "nav": 46.416,
       "equityRmb": 105986,
       "csi300Nav": 1.2169,
       "dailyReturnPct": 0.98,
@@ -26915,7 +26961,7 @@
     },
     {
       "date": "2026-03-03",
-      "nav": 45.7011,
+      "nav": 46.1195,
       "equityRmb": 105309,
       "csi300Nav": 1.1981,
       "dailyReturnPct": -0.18,
@@ -26930,7 +26976,7 @@
     },
     {
       "date": "2026-03-04",
-      "nav": 45.875,
+      "nav": 46.295,
       "equityRmb": 105710,
       "csi300Nav": 1.1844,
       "dailyReturnPct": 0.4,
@@ -26945,12 +26991,12 @@
     },
     {
       "date": "2026-03-05",
-      "nav": 46.0116,
-      "equityRmb": 106025,
+      "nav": 46.4336,
+      "equityRmb": 106026,
       "csi300Nav": 1.196,
       "dailyReturnPct": 0.28,
       "csi300DailyReturnPct": 0.98,
-      "cumReturnPct": 6.02,
+      "cumReturnPct": 6.03,
       "maxDrawdownPct": -0.94,
       "holdingsCount": 10,
       "cashRmb": 0,
@@ -26960,8 +27006,8 @@
     },
     {
       "date": "2026-03-06",
-      "nav": 46.1027,
-      "equityRmb": 106234,
+      "nav": 46.5238,
+      "equityRmb": 106232,
       "csi300Nav": 1.1993,
       "dailyReturnPct": 0.17,
       "csi300DailyReturnPct": 0.27,
@@ -26975,8 +27021,8 @@
     },
     {
       "date": "2026-03-09",
-      "nav": 46.2957,
-      "equityRmb": 106679,
+      "nav": 46.7201,
+      "equityRmb": 106680,
       "csi300Nav": 1.1877,
       "dailyReturnPct": -0.08,
       "csi300DailyReturnPct": -0.97,
@@ -26990,13 +27036,13 @@
     },
     {
       "date": "2026-03-10",
-      "nav": 46.9514,
+      "nav": 47.3814,
       "equityRmb": 108190,
       "csi300Nav": 1.203,
       "dailyReturnPct": -0.06,
       "csi300DailyReturnPct": 1.28,
       "cumReturnPct": 8.19,
-      "maxDrawdownPct": -0.9,
+      "maxDrawdownPct": -0.91,
       "holdingsCount": 10,
       "cashRmb": 0,
       "equityExposurePct": 100,
@@ -27005,8 +27051,8 @@
     },
     {
       "date": "2026-03-11",
-      "nav": 47.1118,
-      "equityRmb": 108560,
+      "nav": 47.5438,
+      "equityRmb": 108561,
       "csi300Nav": 1.2107,
       "dailyReturnPct": 0.23,
       "csi300DailyReturnPct": 0.64,
@@ -27020,8 +27066,8 @@
     },
     {
       "date": "2026-03-12",
-      "nav": 46.97,
-      "equityRmb": 108233,
+      "nav": 47.4009,
+      "equityRmb": 108235,
       "csi300Nav": 1.2063,
       "dailyReturnPct": -0.63,
       "csi300DailyReturnPct": -0.36,
@@ -27035,13 +27081,13 @@
     },
     {
       "date": "2026-03-13",
-      "nav": 46.856,
-      "equityRmb": 107970,
+      "nav": 47.2857,
+      "equityRmb": 107972,
       "csi300Nav": 1.2016,
       "dailyReturnPct": 0,
       "csi300DailyReturnPct": -0.39,
       "cumReturnPct": 7.97,
-      "maxDrawdownPct": -1.3,
+      "maxDrawdownPct": -1.29,
       "holdingsCount": 10,
       "cashRmb": 0,
       "equityExposurePct": 100,
@@ -27050,8 +27096,8 @@
     },
     {
       "date": "2026-03-16",
-      "nav": 46.516,
-      "equityRmb": 107187,
+      "nav": 46.9425,
+      "equityRmb": 107188,
       "csi300Nav": 1.2022,
       "dailyReturnPct": -1.03,
       "csi300DailyReturnPct": 0.05,
@@ -27065,8 +27111,8 @@
     },
     {
       "date": "2026-03-17",
-      "nav": 46.1543,
-      "equityRmb": 106353,
+      "nav": 46.5775,
+      "equityRmb": 106355,
       "csi300Nav": 1.1934,
       "dailyReturnPct": -0.06,
       "csi300DailyReturnPct": -0.73,
@@ -27080,8 +27126,8 @@
     },
     {
       "date": "2026-03-18",
-      "nav": 45.8226,
-      "equityRmb": 105589,
+      "nav": 46.2424,
+      "equityRmb": 105590,
       "csi300Nav": 1.1988,
       "dailyReturnPct": -0.55,
       "csi300DailyReturnPct": 0.45,
@@ -27095,7 +27141,7 @@
     },
     {
       "date": "2026-03-19",
-      "nav": 45.8706,
+      "nav": 46.2906,
       "equityRmb": 105700,
       "csi300Nav": 1.1795,
       "dailyReturnPct": -0.16,
@@ -27110,7 +27156,7 @@
     },
     {
       "date": "2026-03-20",
-      "nav": 45.9946,
+      "nav": 46.4157,
       "equityRmb": 105985,
       "csi300Nav": 1.1753,
       "dailyReturnPct": 0.14,
@@ -27125,8 +27171,8 @@
     },
     {
       "date": "2026-03-23",
-      "nav": 45.2257,
-      "equityRmb": 104214,
+      "nav": 45.6389,
+      "equityRmb": 104212,
       "csi300Nav": 1.1369,
       "dailyReturnPct": -1.6,
       "csi300DailyReturnPct": -3.26,
@@ -27140,8 +27186,8 @@
     },
     {
       "date": "2026-03-24",
-      "nav": 45.4501,
-      "equityRmb": 104731,
+      "nav": 45.8658,
+      "equityRmb": 104730,
       "csi300Nav": 1.1515,
       "dailyReturnPct": 0.45,
       "csi300DailyReturnPct": 1.28,
@@ -27155,8 +27201,8 @@
     },
     {
       "date": "2026-03-25",
-      "nav": 45.1927,
-      "equityRmb": 104138,
+      "nav": 45.6057,
+      "equityRmb": 104136,
       "csi300Nav": 1.1677,
       "dailyReturnPct": -0.48,
       "csi300DailyReturnPct": 1.4,
@@ -27170,8 +27216,8 @@
     },
     {
       "date": "2026-03-26",
-      "nav": 45.1628,
-      "equityRmb": 104069,
+      "nav": 45.5759,
+      "equityRmb": 104068,
       "csi300Nav": 1.1522,
       "dailyReturnPct": -0.08,
       "csi300DailyReturnPct": -1.32,
@@ -27185,8 +27231,8 @@
     },
     {
       "date": "2026-03-27",
-      "nav": 45.1394,
-      "equityRmb": 104015,
+      "nav": 45.5524,
+      "equityRmb": 104014,
       "csi300Nav": 1.1587,
       "dailyReturnPct": -0.05,
       "csi300DailyReturnPct": 0.56,
@@ -27195,27 +27241,27 @@
       "holdingsCount": 10,
       "cashRmb": 0,
       "equityExposurePct": 100,
-      "tradesCount": 4,
-      "executedTradesSummary": "REDUCE 513690.SH 5500股；ADD 159651.SZ 100股；ADD 513690.SH 100股；REDUCE 159518.SZ 800股"
+      "tradesCount": 5,
+      "executedTradesSummary": "REDUCE 513690.SH 5500股；SELL 159518.SZ 900股；ADD 159651.SZ 100股；ADD 513690.SH 100股 等5笔"
     },
     {
       "date": "2026-03-30",
-      "nav": 45.111,
-      "equityRmb": 103949,
+      "nav": 45.5233,
+      "equityRmb": 103948,
       "csi300Nav": 1.156,
       "dailyReturnPct": -0.08,
       "csi300DailyReturnPct": -0.24,
       "cumReturnPct": 3.95,
-      "maxDrawdownPct": -4.71,
+      "maxDrawdownPct": -4.72,
       "holdingsCount": 10,
       "cashRmb": 0,
       "equityExposurePct": 100,
-      "tradesCount": 4,
-      "executedTradesSummary": "SELL 159985.SZ 5600股；ADD 513690.SH 1300股；ADD 159518.SZ 3500股；ADD 159518.SZ 700股"
+      "tradesCount": 5,
+      "executedTradesSummary": "SELL 159985.SZ 5600股；ADD 513690.SH 1300股；ADD 159518.SZ 3500股；BUY 159518.SZ 4400股 等5笔"
     },
     {
       "date": "2026-03-31",
-      "nav": 44.1293,
+      "nav": 44.5332,
       "equityRmb": 101687,
       "csi300Nav": 1.1452,
       "dailyReturnPct": -2.04,
@@ -27230,7 +27276,7 @@
     },
     {
       "date": "2026-04-01",
-      "nav": 43.4677,
+      "nav": 43.8658,
       "equityRmb": 100163,
       "csi300Nav": 1.1647,
       "dailyReturnPct": -1.41,
@@ -27245,7 +27291,7 @@
     },
     {
       "date": "2026-04-02",
-      "nav": 43.5706,
+      "nav": 43.9696,
       "equityRmb": 100400,
       "csi300Nav": 1.1526,
       "dailyReturnPct": 0.23,
@@ -27260,8 +27306,8 @@
     },
     {
       "date": "2026-04-03",
-      "nav": 43.6039,
-      "equityRmb": 100476,
+      "nav": 44.0032,
+      "equityRmb": 100477,
       "csi300Nav": 1.1428,
       "dailyReturnPct": 0.08,
       "csi300DailyReturnPct": -0.85,
@@ -27275,7 +27321,7 @@
     },
     {
       "date": "2026-04-07",
-      "nav": 43.5838,
+      "nav": 43.9829,
       "equityRmb": 100430,
       "csi300Nav": 1.1427,
       "dailyReturnPct": -0.05,
@@ -27290,7 +27336,7 @@
     },
     {
       "date": "2026-04-08",
-      "nav": 43.2563,
+      "nav": 43.6525,
       "equityRmb": 99676,
       "csi300Nav": 1.1826,
       "dailyReturnPct": -0.74,
@@ -27305,7 +27351,7 @@
     },
     {
       "date": "2026-04-09",
-      "nav": 43.0719,
+      "nav": 43.4664,
       "equityRmb": 99251,
       "csi300Nav": 1.1751,
       "dailyReturnPct": 0.01,
@@ -27320,7 +27366,7 @@
     },
     {
       "date": "2026-04-10",
-      "nav": 43.5095,
+      "nav": 43.9079,
       "equityRmb": 100259,
       "csi300Nav": 1.1932,
       "dailyReturnPct": 0.04,
@@ -27335,8 +27381,8 @@
     },
     {
       "date": "2026-04-13",
-      "nav": 43.5249,
-      "equityRmb": 100294,
+      "nav": 43.9234,
+      "equityRmb": 100295,
       "csi300Nav": 1.1956,
       "dailyReturnPct": 0,
       "csi300DailyReturnPct": 0.21,
@@ -27350,7 +27396,7 @@
     },
     {
       "date": "2026-04-14",
-      "nav": 43.8267,
+      "nav": 44.228,
       "equityRmb": 100990,
       "csi300Nav": 1.2098,
       "dailyReturnPct": 0.06,
@@ -27365,7 +27411,7 @@
     },
     {
       "date": "2026-04-15",
-      "nav": 43.6402,
+      "nav": 44.0398,
       "equityRmb": 100560,
       "csi300Nav": 1.2057,
       "dailyReturnPct": -0.73,
@@ -27380,7 +27426,7 @@
     },
     {
       "date": "2026-04-16",
-      "nav": 44.2246,
+      "nav": 44.6295,
       "equityRmb": 101907,
       "csi300Nav": 1.2189,
       "dailyReturnPct": 1.76,
@@ -27395,12 +27441,12 @@
     },
     {
       "date": "2026-04-17",
-      "nav": 43.7595,
+      "nav": 44.1602,
       "equityRmb": 100835,
       "csi300Nav": 1.2169,
       "dailyReturnPct": -1.03,
       "csi300DailyReturnPct": -0.17,
-      "cumReturnPct": 0.83,
+      "cumReturnPct": 0.84,
       "maxDrawdownPct": -8.33,
       "holdingsCount": 10,
       "cashRmb": 0,
@@ -27410,7 +27456,7 @@
     },
     {
       "date": "2026-04-20",
-      "nav": 44.3144,
+      "nav": 44.7201,
       "equityRmb": 102114,
       "csi300Nav": 1.2243,
       "dailyReturnPct": 1.28,
@@ -27425,7 +27471,7 @@
     },
     {
       "date": "2026-04-21",
-      "nav": 44.5593,
+      "nav": 44.9673,
       "equityRmb": 102678,
       "csi300Nav": 1.227,
       "dailyReturnPct": 0.62,
@@ -27440,7 +27486,7 @@
     },
     {
       "date": "2026-04-22",
-      "nav": 44.8297,
+      "nav": 45.2402,
       "equityRmb": 103301,
       "csi300Nav": 1.2351,
       "dailyReturnPct": 0.51,
@@ -27455,7 +27501,7 @@
     },
     {
       "date": "2026-04-23",
-      "nav": 44.5653,
+      "nav": 44.9734,
       "equityRmb": 102692,
       "csi300Nav": 1.2317,
       "dailyReturnPct": -0.44,
@@ -27470,7 +27516,7 @@
     },
     {
       "date": "2026-04-24",
-      "nav": 45.079,
+      "nav": 45.4918,
       "equityRmb": 103876,
       "csi300Nav": 1.2273,
       "dailyReturnPct": 1.18,
@@ -27485,8 +27531,8 @@
     },
     {
       "date": "2026-04-27",
-      "nav": 46.1921,
-      "equityRmb": 106440,
+      "nav": 46.6151,
+      "equityRmb": 106441,
       "csi300Nav": 1.2278,
       "dailyReturnPct": 2.51,
       "csi300DailyReturnPct": 0.03,
@@ -27500,7 +27546,7 @@
     },
     {
       "date": "2026-04-28",
-      "nav": 46.6824,
+      "nav": 47.1098,
       "equityRmb": 107570,
       "csi300Nav": 1.2245,
       "dailyReturnPct": 0.72,
@@ -27515,7 +27561,7 @@
     },
     {
       "date": "2026-04-29",
-      "nav": 47.8418,
+      "nav": 48.2798,
       "equityRmb": 110242,
       "csi300Nav": 1.2379,
       "dailyReturnPct": 1.99,
@@ -27530,7 +27576,7 @@
     },
     {
       "date": "2026-04-30",
-      "nav": 48.1764,
+      "nav": 48.6175,
       "equityRmb": 111013,
       "csi300Nav": 1.2371,
       "dailyReturnPct": 0.78,
@@ -27545,7 +27591,7 @@
     },
     {
       "date": "2026-05-06",
-      "nav": 48.5042,
+      "nav": 48.9483,
       "equityRmb": 111768,
       "csi300Nav": 1.2551,
       "dailyReturnPct": 0.36,
@@ -27560,7 +27606,7 @@
     },
     {
       "date": "2026-05-07",
-      "nav": 48.5937,
+      "nav": 49.0386,
       "equityRmb": 111974,
       "csi300Nav": 1.2611,
       "dailyReturnPct": -0.26,
@@ -27575,7 +27621,7 @@
     },
     {
       "date": "2026-05-08",
-      "nav": 48.9764,
+      "nav": 49.4248,
       "equityRmb": 112856,
       "csi300Nav": 1.2537,
       "dailyReturnPct": 0.97,
@@ -27590,7 +27636,7 @@
     },
     {
       "date": "2026-05-11",
-      "nav": 49.1197,
+      "nav": 49.5695,
       "equityRmb": 113187,
       "csi300Nav": 1.2743,
       "dailyReturnPct": 0.26,
@@ -27605,7 +27651,7 @@
     },
     {
       "date": "2026-05-12",
-      "nav": 47.9732,
+      "nav": 48.4125,
       "equityRmb": 110545,
       "csi300Nav": 1.2733,
       "dailyReturnPct": -2.34,
@@ -27620,8 +27666,8 @@
     },
     {
       "date": "2026-05-13",
-      "nav": 47.8503,
-      "equityRmb": 110261,
+      "nav": 48.2884,
+      "equityRmb": 110262,
       "csi300Nav": 1.2863,
       "dailyReturnPct": -0.25,
       "csi300DailyReturnPct": 1.02,
@@ -27635,7 +27681,7 @@
     },
     {
       "date": "2026-05-14",
-      "nav": 47.2647,
+      "nav": 47.6975,
       "equityRmb": 108912,
       "csi300Nav": 1.2647,
       "dailyReturnPct": -1.22,
@@ -27650,7 +27696,7 @@
     },
     {
       "date": "2026-05-15",
-      "nav": 46.8618,
+      "nav": 47.2909,
       "equityRmb": 107984,
       "csi300Nav": 1.2506,
       "dailyReturnPct": -0.86,
@@ -27665,7 +27711,7 @@
     },
     {
       "date": "2026-05-18",
-      "nav": 46.9339,
+      "nav": 47.3636,
       "equityRmb": 108150,
       "csi300Nav": 1.2439,
       "dailyReturnPct": 0.16,
@@ -27680,7 +27726,7 @@
     },
     {
       "date": "2026-05-19",
-      "nav": 47.2546,
+      "nav": 47.6873,
       "equityRmb": 108889,
       "csi300Nav": 1.2488,
       "dailyReturnPct": 0.68,
@@ -27695,7 +27741,7 @@
     },
     {
       "date": "2026-05-20",
-      "nav": 46.507,
+      "nav": 46.9328,
       "equityRmb": 107166,
       "csi300Nav": 1.2483,
       "dailyReturnPct": -1.38,
@@ -27710,8 +27756,8 @@
     },
     {
       "date": "2026-05-21",
-      "nav": 46.2147,
-      "equityRmb": 106492,
+      "nav": 46.6378,
+      "equityRmb": 106493,
       "csi300Nav": 1.2309,
       "dailyReturnPct": 0.66,
       "csi300DailyReturnPct": -1.39,
@@ -27725,7 +27771,7 @@
     },
     {
       "date": "2026-05-22",
-      "nav": 46.095,
+      "nav": 46.517,
       "equityRmb": 106217,
       "csi300Nav": 1.2468,
       "dailyReturnPct": -0.03,
@@ -27740,7 +27786,7 @@
     },
     {
       "date": "2026-05-25",
-      "nav": 46.094,
+      "nav": 46.516,
       "equityRmb": 106214,
       "csi300Nav": 1.2665,
       "dailyReturnPct": -0.01,
@@ -27755,7 +27801,7 @@
     },
     {
       "date": "2026-05-26",
-      "nav": 46.086,
+      "nav": 46.5079,
       "equityRmb": 106196,
       "csi300Nav": 1.2733,
       "dailyReturnPct": -0.02,
@@ -27770,7 +27816,7 @@
     },
     {
       "date": "2026-05-27",
-      "nav": 46.1392,
+      "nav": 46.5616,
       "equityRmb": 106319,
       "csi300Nav": 1.2631,
       "dailyReturnPct": 0.13,
@@ -27785,7 +27831,7 @@
     },
     {
       "date": "2026-05-28",
-      "nav": 46.1538,
+      "nav": 46.5764,
       "equityRmb": 106352,
       "csi300Nav": 1.2646,
       "dailyReturnPct": 0.03,
@@ -27800,7 +27846,7 @@
     },
     {
       "date": "2026-05-29",
-      "nav": 46.2199,
+      "nav": 46.6431,
       "equityRmb": 106505,
       "csi300Nav": 1.2589,
       "dailyReturnPct": 0.16,
@@ -27815,7 +27861,7 @@
     },
     {
       "date": "2026-06-01",
-      "nav": 46.3073,
+      "nav": 46.7313,
       "equityRmb": 106706,
       "csi300Nav": 1.2466,
       "dailyReturnPct": 0.21,
@@ -27830,7 +27876,7 @@
     },
     {
       "date": "2026-06-02",
-      "nav": 46.3193,
+      "nav": 46.7434,
       "equityRmb": 106734,
       "csi300Nav": 1.2647,
       "dailyReturnPct": 0.02,
@@ -27845,7 +27891,7 @@
     },
     {
       "date": "2026-06-03",
-      "nav": 46.2989,
+      "nav": 46.7228,
       "equityRmb": 106687,
       "csi300Nav": 1.271,
       "dailyReturnPct": -0.05,
@@ -27860,7 +27906,7 @@
     },
     {
       "date": "2026-06-04",
-      "nav": 46.2842,
+      "nav": 46.708,
       "equityRmb": 106653,
       "csi300Nav": 1.2622,
       "dailyReturnPct": -0.04,
@@ -27875,7 +27921,7 @@
     },
     {
       "date": "2026-06-05",
-      "nav": 46.2748,
+      "nav": 46.6985,
       "equityRmb": 106631,
       "csi300Nav": 1.2396,
       "dailyReturnPct": -0.02,
@@ -27890,7 +27936,7 @@
     },
     {
       "date": "2026-06-08",
-      "nav": 46.2275,
+      "nav": 46.6507,
       "equityRmb": 106522,
       "csi300Nav": 1.213,
       "dailyReturnPct": -0.11,
@@ -27905,7 +27951,7 @@
     },
     {
       "date": "2026-06-09",
-      "nav": 46.2678,
+      "nav": 46.6914,
       "equityRmb": 106615,
       "csi300Nav": 1.2357,
       "dailyReturnPct": 0.13,
@@ -27920,7 +27966,7 @@
     },
     {
       "date": "2026-06-10",
-      "nav": 46.1978,
+      "nav": 46.6208,
       "equityRmb": 106454,
       "csi300Nav": 1.222,
       "dailyReturnPct": -0.18,
@@ -27935,7 +27981,7 @@
     },
     {
       "date": "2026-06-11",
-      "nav": 46.1521,
+      "nav": 46.5746,
       "equityRmb": 106348,
       "csi300Nav": 1.2153,
       "dailyReturnPct": -0.1,
@@ -27950,8 +27996,8 @@
     },
     {
       "date": "2026-06-12",
-      "nav": 46.1171,
-      "equityRmb": 106267,
+      "nav": 46.5393,
+      "equityRmb": 106268,
       "csi300Nav": 1.2294,
       "dailyReturnPct": -0.09,
       "csi300DailyReturnPct": 1.16,
@@ -27965,7 +28011,7 @@
     },
     {
       "date": "2026-06-15",
-      "nav": 46.235,
+      "nav": 46.6584,
       "equityRmb": 106539,
       "csi300Nav": 1.2588,
       "dailyReturnPct": 0.34,
@@ -27980,7 +28026,7 @@
     },
     {
       "date": "2026-06-16",
-      "nav": 46.2557,
+      "nav": 46.6792,
       "equityRmb": 106587,
       "csi300Nav": 1.2569,
       "dailyReturnPct": 0.05,
@@ -27995,7 +28041,7 @@
     },
     {
       "date": "2026-06-17",
-      "nav": 46.2244,
+      "nav": 46.6476,
       "equityRmb": 106515,
       "csi300Nav": 1.269,
       "dailyReturnPct": -0.07,
@@ -28010,7 +28056,7 @@
     },
     {
       "date": "2026-06-18",
-      "nav": 46.2318,
+      "nav": 46.6551,
       "equityRmb": 106532,
       "csi300Nav": 1.2717,
       "dailyReturnPct": 0.04,
@@ -28025,7 +28071,7 @@
     },
     {
       "date": "2026-06-22",
-      "nav": 46.2492,
+      "nav": 46.6727,
       "equityRmb": 106572,
       "csi300Nav": 1.302,
       "dailyReturnPct": 0.06,
@@ -28040,7 +28086,7 @@
     },
     {
       "date": "2026-06-23",
-      "nav": 46.1823,
+      "nav": 46.6051,
       "equityRmb": 106418,
       "csi300Nav": 1.266,
       "dailyReturnPct": -0.16,
@@ -28055,7 +28101,7 @@
     },
     {
       "date": "2026-06-24",
-      "nav": 46.1956,
+      "nav": 46.6185,
       "equityRmb": 106448,
       "csi300Nav": 1.272,
       "dailyReturnPct": 0.03,
@@ -28070,7 +28116,7 @@
     },
     {
       "date": "2026-06-25",
-      "nav": 46.2117,
+      "nav": 46.6348,
       "equityRmb": 106486,
       "csi300Nav": 1.2919,
       "dailyReturnPct": 0.03,
@@ -28085,7 +28131,7 @@
     },
     {
       "date": "2026-06-26",
-      "nav": 46.1961,
+      "nav": 46.619,
       "equityRmb": 106450,
       "csi300Nav": 1.2528,
       "dailyReturnPct": -0.03,
@@ -28100,7 +28146,7 @@
     },
     {
       "date": "2026-06-29",
-      "nav": 46.1601,
+      "nav": 46.5827,
       "equityRmb": 106367,
       "csi300Nav": 1.2679,
       "dailyReturnPct": -0.1,
@@ -28115,7 +28161,7 @@
     },
     {
       "date": "2026-06-30",
-      "nav": 46.178,
+      "nav": 46.6008,
       "equityRmb": 106408,
       "csi300Nav": 1.2814,
       "dailyReturnPct": 0.05,
@@ -28130,7 +28176,7 @@
     },
     {
       "date": "2026-07-01",
-      "nav": 46.1456,
+      "nav": 46.5681,
       "equityRmb": 106333,
       "csi300Nav": 1.2761,
       "dailyReturnPct": -0.08,
@@ -28145,7 +28191,7 @@
     },
     {
       "date": "2026-07-02",
-      "nav": 46.1153,
+      "nav": 46.5376,
       "equityRmb": 106264,
       "csi300Nav": 1.2384,
       "dailyReturnPct": -0.11,
@@ -28160,7 +28206,7 @@
     },
     {
       "date": "2026-07-03",
-      "nav": 46.1249,
+      "nav": 46.5472,
       "equityRmb": 106286,
       "csi300Nav": 1.2461,
       "dailyReturnPct": 0.05,
@@ -28175,7 +28221,7 @@
     },
     {
       "date": "2026-07-06",
-      "nav": 46.0571,
+      "nav": 46.4788,
       "equityRmb": 106129,
       "csi300Nav": 1.246,
       "dailyReturnPct": 0.05,
@@ -28190,7 +28236,7 @@
     },
     {
       "date": "2026-07-07",
-      "nav": 45.8427,
+      "nav": 46.2624,
       "equityRmb": 105635,
       "csi300Nav": 1.2332,
       "dailyReturnPct": -0.08,
@@ -28205,7 +28251,7 @@
     },
     {
       "date": "2026-07-08",
-      "nav": 45.7481,
+      "nav": 46.1669,
       "equityRmb": 105417,
       "csi300Nav": 1.2238,
       "dailyReturnPct": -0.11,
@@ -28220,7 +28266,7 @@
     },
     {
       "date": "2026-07-09",
-      "nav": 45.7483,
+      "nav": 46.1672,
       "equityRmb": 105418,
       "csi300Nav": 1.2549,
       "dailyReturnPct": 0.02,
@@ -28235,7 +28281,7 @@
     },
     {
       "date": "2026-07-10",
-      "nav": 45.7342,
+      "nav": 46.1529,
       "equityRmb": 105385,
       "csi300Nav": 1.2303,
       "dailyReturnPct": -0.03,
@@ -28250,7 +28296,7 @@
     },
     {
       "date": "2026-07-13",
-      "nav": 45.725,
+      "nav": 46.1436,
       "equityRmb": 105364,
       "csi300Nav": 1.2083,
       "dailyReturnPct": -0.02,
@@ -28265,7 +28311,7 @@
     },
     {
       "date": "2026-07-14",
-      "nav": 45.724,
+      "nav": 46.1426,
       "equityRmb": 105362,
       "csi300Nav": 1.2343,
       "dailyReturnPct": 0,
@@ -28280,7 +28326,7 @@
     },
     {
       "date": "2026-07-15",
-      "nav": 45.7362,
+      "nav": 46.1549,
       "equityRmb": 105390,
       "csi300Nav": 1.2318,
       "dailyReturnPct": 0.03,
@@ -28295,7 +28341,7 @@
     },
     {
       "date": "2026-07-16",
-      "nav": 45.7398,
+      "nav": 46.1586,
       "equityRmb": 105398,
       "csi300Nav": 1.2091,
       "dailyReturnPct": 0.01,
@@ -28310,7 +28356,7 @@
     },
     {
       "date": "2026-07-17",
-      "nav": 45.7026,
+      "nav": 46.121,
       "equityRmb": 105312,
       "csi300Nav": 1.1655,
       "dailyReturnPct": -0.09,
@@ -28325,7 +28371,7 @@
     },
     {
       "date": "2026-07-20",
-      "nav": 45.673,
+      "nav": 46.0912,
       "equityRmb": 105244,
       "csi300Nav": 1.1833,
       "dailyReturnPct": -0.07,
@@ -28340,7 +28386,7 @@
     },
     {
       "date": "2026-07-21",
-      "nav": 45.6938,
+      "nav": 46.1121,
       "equityRmb": 105292,
       "csi300Nav": 1.2196,
       "dailyReturnPct": 0.05,
@@ -28355,7 +28401,7 @@
     },
     {
       "date": "2026-07-22",
-      "nav": 45.6877,
+      "nav": 46.106,
       "equityRmb": 105278,
       "csi300Nav": 1.2139,
       "dailyReturnPct": -0.01,
@@ -28370,7 +28416,7 @@
     },
     {
       "date": "2026-07-23",
-      "nav": 45.6776,
+      "nav": 46.0958,
       "equityRmb": 105255,
       "csi300Nav": 1.2167,
       "dailyReturnPct": -0.02,
@@ -28385,7 +28431,7 @@
     },
     {
       "date": "2026-07-24",
-      "nav": 45.6533,
+      "nav": 46.0713,
       "equityRmb": 105199,
       "csi300Nav": 1.1964,
       "dailyReturnPct": -0.05,
@@ -28400,7 +28446,7 @@
     },
     {
       "date": "2026-07-27",
-      "nav": 45.6834,
+      "nav": 46.1016,
       "equityRmb": 105268,
       "csi300Nav": 1.2101,
       "dailyReturnPct": 0.06,
@@ -28415,7 +28461,7 @@
     },
     {
       "date": "2026-07-28",
-      "nav": 45.6652,
+      "nav": 46.0833,
       "equityRmb": 105226,
       "csi300Nav": 1.1759,
       "dailyReturnPct": -0.03,
@@ -28430,7 +28476,7 @@
     },
     {
       "date": "2026-07-29",
-      "nav": 45.7067,
+      "nav": 46.1251,
       "equityRmb": 105322,
       "csi300Nav": 1.1838,
       "dailyReturnPct": 0.09,
@@ -28445,7 +28491,7 @@
     },
     {
       "date": "2026-07-30",
-      "nav": 45.6517,
+      "nav": 46.0697,
       "equityRmb": 105195,
       "csi300Nav": 1.1708,
       "dailyReturnPct": -0.1,
@@ -28460,7 +28506,7 @@
     },
     {
       "date": "2026-07-31",
-      "nav": 45.6897,
+      "nav": 46.108,
       "equityRmb": 105283,
       "csi300Nav": 1.1807,
       "dailyReturnPct": 0.09,
@@ -28475,7 +28521,7 @@
     },
     {
       "date": "2026-08-03",
-      "nav": 46.6023,
+      "nav": 47.029,
       "equityRmb": 107386,
       "csi300Nav": 1.1691,
       "dailyReturnPct": 1.75,
@@ -28490,7 +28536,7 @@
     },
     {
       "date": "2026-08-04",
-      "nav": 47.7931,
+      "nav": 48.2307,
       "equityRmb": 110130,
       "csi300Nav": 1.184,
       "dailyReturnPct": 2.89,
@@ -28505,7 +28551,7 @@
     },
     {
       "date": "2026-08-05",
-      "nav": 48.3621,
+      "nav": 48.8049,
       "equityRmb": 111441,
       "csi300Nav": 1.1987,
       "dailyReturnPct": 1.54,
@@ -28520,7 +28566,7 @@
     },
     {
       "date": "2026-08-06",
-      "nav": 49.6917,
+      "nav": 50.1466,
       "equityRmb": 114505,
       "csi300Nav": 1.197,
       "dailyReturnPct": 2.59,
@@ -28535,7 +28581,7 @@
     },
     {
       "date": "2026-08-07",
-      "nav": 49.7848,
+      "nav": 50.2406,
       "equityRmb": 114719,
       "csi300Nav": 1.2081,
       "dailyReturnPct": 0.37,
@@ -28550,7 +28596,7 @@
     },
     {
       "date": "2026-08-10",
-      "nav": 50.2446,
+      "nav": 50.7047,
       "equityRmb": 115779,
       "csi300Nav": 1.21,
       "dailyReturnPct": 0.8,
@@ -28565,7 +28611,7 @@
     },
     {
       "date": "2026-08-11",
-      "nav": 49.7912,
+      "nav": 50.247,
       "equityRmb": 114734,
       "csi300Nav": 1.2002,
       "dailyReturnPct": -0.88,
@@ -28580,7 +28626,7 @@
     },
     {
       "date": "2026-08-12",
-      "nav": 50.9453,
+      "nav": 51.4118,
       "equityRmb": 117393,
       "csi300Nav": 1.2072,
       "dailyReturnPct": 2.27,
@@ -28595,7 +28641,7 @@
     },
     {
       "date": "2026-08-13",
-      "nav": 49.8385,
+      "nav": 50.2948,
       "equityRmb": 114843,
       "csi300Nav": 1.2002,
       "dailyReturnPct": -2.07,
@@ -28610,7 +28656,7 @@
     },
     {
       "date": "2026-08-14",
-      "nav": 50.8074,
+      "nav": 51.2725,
       "equityRmb": 117075,
       "csi300Nav": 1.2007,
       "dailyReturnPct": 1.86,
@@ -28625,7 +28671,7 @@
     },
     {
       "date": "2026-08-17",
-      "nav": 52.8243,
+      "nav": 53.308,
       "equityRmb": 121723,
       "csi300Nav": 1.2201,
       "dailyReturnPct": 4.4,
@@ -28640,7 +28686,7 @@
     },
     {
       "date": "2026-08-18",
-      "nav": 53.0421,
+      "nav": 53.5277,
       "equityRmb": 122225,
       "csi300Nav": 1.2161,
       "dailyReturnPct": 0.12,
@@ -28655,7 +28701,7 @@
     },
     {
       "date": "2026-08-19",
-      "nav": 50.5454,
+      "nav": 51.0082,
       "equityRmb": 116472,
       "csi300Nav": 1.1809,
       "dailyReturnPct": -4.94,
@@ -28670,7 +28716,7 @@
     },
     {
       "date": "2026-08-20",
-      "nav": 51.575,
+      "nav": 52.0472,
       "equityRmb": 118844,
       "csi300Nav": 1.1819,
       "dailyReturnPct": 1.69,
@@ -28685,7 +28731,7 @@
     },
     {
       "date": "2026-08-21",
-      "nav": 51.7794,
+      "nav": 52.2535,
       "equityRmb": 119315,
       "csi300Nav": 1.1886,
       "dailyReturnPct": 0.5,
@@ -28700,8 +28746,8 @@
     },
     {
       "date": "2026-08-24",
-      "nav": 51.3542,
-      "equityRmb": 118335,
+      "nav": 51.8244,
+      "equityRmb": 118336,
       "csi300Nav": 1.1743,
       "dailyReturnPct": -0.88,
       "csi300DailyReturnPct": -1.21,
@@ -28715,7 +28761,7 @@
     },
     {
       "date": "2026-08-25",
-      "nav": 52.2423,
+      "nav": 52.7206,
       "equityRmb": 120382,
       "csi300Nav": 1.1714,
       "dailyReturnPct": 1.72,
@@ -28730,7 +28776,7 @@
     },
     {
       "date": "2026-08-26",
-      "nav": 51.8609,
+      "nav": 52.3357,
       "equityRmb": 119503,
       "csi300Nav": 1.1814,
       "dailyReturnPct": -0.85,
@@ -28745,7 +28791,7 @@
     },
     {
       "date": "2026-08-27",
-      "nav": 52.1872,
+      "nav": 52.665,
       "equityRmb": 120255,
       "csi300Nav": 1.1916,
       "dailyReturnPct": 0.99,
@@ -28760,7 +28806,7 @@
     },
     {
       "date": "2026-08-28",
-      "nav": 52.4926,
+      "nav": 52.9733,
       "equityRmb": 120959,
       "csi300Nav": 1.1861,
       "dailyReturnPct": 0.4,
@@ -28775,7 +28821,7 @@
     },
     {
       "date": "2026-08-31",
-      "nav": 52.852,
+      "nav": 53.3359,
       "equityRmb": 121787,
       "csi300Nav": 1.1902,
       "dailyReturnPct": 0.56,
@@ -28790,7 +28836,7 @@
     },
     {
       "date": "2026-09-01",
-      "nav": 52.7394,
+      "nav": 53.2223,
       "equityRmb": 121527,
       "csi300Nav": 1.1867,
       "dailyReturnPct": -0.53,
@@ -28805,7 +28851,7 @@
     },
     {
       "date": "2026-09-02",
-      "nav": 52.4934,
+      "nav": 52.974,
       "equityRmb": 120961,
       "csi300Nav": 1.1704,
       "dailyReturnPct": -0.45,
@@ -28820,7 +28866,7 @@
     },
     {
       "date": "2026-09-03",
-      "nav": 52.4546,
+      "nav": 52.9348,
       "equityRmb": 120871,
       "csi300Nav": 1.1716,
       "dailyReturnPct": -0.03,
@@ -28835,7 +28881,7 @@
     },
     {
       "date": "2026-09-04",
-      "nav": 51.9259,
+      "nav": 52.4013,
       "equityRmb": 119653,
       "csi300Nav": 1.1704,
       "dailyReturnPct": -1.06,
@@ -28850,7 +28896,7 @@
     },
     {
       "date": "2026-09-07",
-      "nav": 52.4654,
+      "nav": 52.9457,
       "equityRmb": 120896,
       "csi300Nav": 1.1773,
       "dailyReturnPct": 0.32,
@@ -28865,7 +28911,7 @@
     },
     {
       "date": "2026-09-08",
-      "nav": 52.1614,
+      "nav": 52.6389,
       "equityRmb": 120195,
       "csi300Nav": 1.1731,
       "dailyReturnPct": 0.2,
@@ -28880,7 +28926,7 @@
     },
     {
       "date": "2026-09-09",
-      "nav": 51.7756,
+      "nav": 52.2496,
       "equityRmb": 119306,
       "csi300Nav": 1.1767,
       "dailyReturnPct": -0.57,
@@ -28895,7 +28941,7 @@
     },
     {
       "date": "2026-09-10",
-      "nav": 51.2889,
+      "nav": 51.7584,
       "equityRmb": 118185,
       "csi300Nav": 1.1705,
       "dailyReturnPct": -0.89,
@@ -28910,7 +28956,7 @@
     },
     {
       "date": "2026-09-11",
-      "nav": 51.3617,
+      "nav": 51.832,
       "equityRmb": 118353,
       "csi300Nav": 1.1606,
       "dailyReturnPct": 0.12,
@@ -28925,7 +28971,7 @@
     },
     {
       "date": "2026-09-14",
-      "nav": 51.1664,
+      "nav": 51.6349,
       "equityRmb": 117903,
       "csi300Nav": 1.1529,
       "dailyReturnPct": -0.34,
@@ -28940,7 +28986,7 @@
     },
     {
       "date": "2026-09-15",
-      "nav": 51.2427,
+      "nav": 51.7119,
       "equityRmb": 118079,
       "csi300Nav": 1.1452,
       "dailyReturnPct": 0.13,
@@ -28955,7 +29001,7 @@
     },
     {
       "date": "2026-09-16",
-      "nav": 51.6588,
+      "nav": 52.1318,
       "equityRmb": 119037,
       "csi300Nav": 1.1529,
       "dailyReturnPct": 0.75,
@@ -28970,7 +29016,7 @@
     },
     {
       "date": "2026-09-17",
-      "nav": 51.6157,
+      "nav": 52.0883,
       "equityRmb": 118938,
       "csi300Nav": 1.1478,
       "dailyReturnPct": -0.07,
@@ -28985,7 +29031,7 @@
     },
     {
       "date": "2026-09-18",
-      "nav": 51.2112,
+      "nav": 51.6801,
       "equityRmb": 118006,
       "csi300Nav": 1.1599,
       "dailyReturnPct": -0.74,
@@ -29000,7 +29046,7 @@
     },
     {
       "date": "2026-09-21",
-      "nav": 51.2876,
+      "nav": 51.7572,
       "equityRmb": 118182,
       "csi300Nav": 1.1682,
       "dailyReturnPct": 0.13,
@@ -29015,7 +29061,7 @@
     },
     {
       "date": "2026-09-22",
-      "nav": 52.1307,
+      "nav": 52.6079,
       "equityRmb": 120125,
       "csi300Nav": 1.1695,
       "dailyReturnPct": 1.61,
@@ -29030,7 +29076,7 @@
     },
     {
       "date": "2026-09-23",
-      "nav": 52.5792,
+      "nav": 53.0606,
       "equityRmb": 121158,
       "csi300Nav": 1.1625,
       "dailyReturnPct": 0.85,
@@ -29045,7 +29091,7 @@
     },
     {
       "date": "2026-09-24",
-      "nav": 52.9021,
+      "nav": 53.3864,
       "equityRmb": 121902,
       "csi300Nav": 1.1424,
       "dailyReturnPct": 0.08,
@@ -29060,7 +29106,7 @@
     },
     {
       "date": "2026-09-28",
-      "nav": 50.9588,
+      "nav": 51.4254,
       "equityRmb": 117424,
       "csi300Nav": 1.117,
       "dailyReturnPct": -3.23,
@@ -29075,7 +29121,7 @@
     },
     {
       "date": "2026-09-29",
-      "nav": 50.9827,
+      "nav": 51.4495,
       "equityRmb": 117479,
       "csi300Nav": 1.1182,
       "dailyReturnPct": 0.18,
@@ -29090,7 +29136,7 @@
     },
     {
       "date": "2026-09-30",
-      "nav": 51.0637,
+      "nav": 51.5312,
       "equityRmb": 117666,
       "csi300Nav": 1.1214,
       "dailyReturnPct": 0.28,
@@ -29105,7 +29151,7 @@
     },
     {
       "date": "2026-10-08",
-      "nav": 50.2899,
+      "nav": 50.7503,
       "equityRmb": 115883,
       "csi300Nav": 1.1092,
       "dailyReturnPct": -1.46,
@@ -29120,7 +29166,7 @@
     },
     {
       "date": "2026-10-09",
-      "nav": 50.3358,
+      "nav": 50.7966,
       "equityRmb": 115989,
       "csi300Nav": 1.111,
       "dailyReturnPct": 0.13,
@@ -29135,7 +29181,7 @@
     },
     {
       "date": "2026-10-12",
-      "nav": 50.601,
+      "nav": 51.0642,
       "equityRmb": 116600,
       "csi300Nav": 1.1035,
       "dailyReturnPct": 0.77,
@@ -29150,7 +29196,7 @@
     },
     {
       "date": "2026-10-13",
-      "nav": 51.078,
+      "nav": 51.5456,
       "equityRmb": 117699,
       "csi300Nav": 1.1003,
       "dailyReturnPct": 1.56,
@@ -29165,7 +29211,7 @@
     },
     {
       "date": "2026-10-14",
-      "nav": 50.4482,
+      "nav": 50.91,
       "equityRmb": 116248,
       "csi300Nav": 1.0854,
       "dailyReturnPct": -1.87,
@@ -29180,7 +29226,7 @@
     },
     {
       "date": "2026-10-15",
-      "nav": 49.9018,
+      "nav": 50.3586,
       "equityRmb": 114989,
       "csi300Nav": 1.0721,
       "dailyReturnPct": -1.45,
@@ -29195,7 +29241,7 @@
     },
     {
       "date": "2026-10-16",
-      "nav": 49.9788,
+      "nav": 50.4363,
       "equityRmb": 115166,
       "csi300Nav": 1.0733,
       "dailyReturnPct": 0.1,
@@ -29210,7 +29256,7 @@
     },
     {
       "date": "2026-10-19",
-      "nav": 49.9698,
+      "nav": 50.4273,
       "equityRmb": 115145,
       "csi300Nav": 1.0743,
       "dailyReturnPct": -0.02,
@@ -29225,7 +29271,7 @@
     },
     {
       "date": "2026-10-20",
-      "nav": 49.956,
+      "nav": 50.4134,
       "equityRmb": 115114,
       "csi300Nav": 1.0685,
       "dailyReturnPct": -0.02,
@@ -29240,7 +29286,7 @@
     },
     {
       "date": "2026-10-21",
-      "nav": 49.9723,
+      "nav": 50.4298,
       "equityRmb": 115151,
       "csi300Nav": 1.0582,
       "dailyReturnPct": 0.04,
@@ -29255,7 +29301,7 @@
     },
     {
       "date": "2026-10-22",
-      "nav": 49.9482,
+      "nav": 50.4055,
       "equityRmb": 115096,
       "csi300Nav": 1.0387,
       "dailyReturnPct": -0.05,
@@ -29270,7 +29316,7 @@
     },
     {
       "date": "2026-10-23",
-      "nav": 49.9245,
+      "nav": 50.3815,
       "equityRmb": 115041,
       "csi300Nav": 1.0565,
       "dailyReturnPct": -0.05,
@@ -29285,7 +29331,7 @@
     },
     {
       "date": "2026-10-26",
-      "nav": 49.9315,
+      "nav": 50.3886,
       "equityRmb": 115057,
       "csi300Nav": 1.056,
       "dailyReturnPct": 0.01,
@@ -29300,7 +29346,7 @@
     },
     {
       "date": "2026-10-27",
-      "nav": 49.9739,
+      "nav": 50.4314,
       "equityRmb": 115155,
       "csi300Nav": 1.0421,
       "dailyReturnPct": 0.09,
@@ -29315,7 +29361,7 @@
     },
     {
       "date": "2026-10-28",
-      "nav": 50.0147,
+      "nav": 50.4726,
       "equityRmb": 115249,
       "csi300Nav": 1.0509,
       "dailyReturnPct": 0.08,
@@ -29330,7 +29376,7 @@
     },
     {
       "date": "2026-10-29",
-      "nav": 50.0038,
+      "nav": 50.4616,
       "equityRmb": 115224,
       "csi300Nav": 1.0401,
       "dailyReturnPct": -0.02,
@@ -29345,7 +29391,7 @@
     },
     {
       "date": "2026-10-30",
-      "nav": 49.8703,
+      "nav": 50.3269,
       "equityRmb": 114916,
       "csi300Nav": 1.0256,
       "dailyReturnPct": -0.27,
@@ -29360,7 +29406,7 @@
     },
     {
       "date": "2026-11-02",
-      "nav": 49.8384,
+      "nav": 50.2947,
       "equityRmb": 114843,
       "csi300Nav": 1.0337,
       "dailyReturnPct": -0.06,
@@ -29375,7 +29421,7 @@
     },
     {
       "date": "2026-11-03",
-      "nav": 49.7873,
+      "nav": 50.2431,
       "equityRmb": 114725,
       "csi300Nav": 1.0316,
       "dailyReturnPct": -0.1,
@@ -29390,7 +29436,7 @@
     },
     {
       "date": "2026-11-04",
-      "nav": 49.7543,
+      "nav": 50.2099,
       "equityRmb": 114649,
       "csi300Nav": 1.0554,
       "dailyReturnPct": -0.06,
@@ -29405,7 +29451,7 @@
     },
     {
       "date": "2026-11-05",
-      "nav": 49.9535,
+      "nav": 50.4108,
       "equityRmb": 115108,
       "csi300Nav": 1.0585,
       "dailyReturnPct": 0.35,
@@ -29420,7 +29466,7 @@
     },
     {
       "date": "2026-11-06",
-      "nav": 50.6056,
+      "nav": 51.0689,
       "equityRmb": 116610,
       "csi300Nav": 1.0433,
       "dailyReturnPct": 1.35,
@@ -29435,7 +29481,7 @@
     },
     {
       "date": "2026-11-09",
-      "nav": 51.5568,
+      "nav": 52.0288,
       "equityRmb": 118802,
       "csi300Nav": 1.0438,
       "dailyReturnPct": 0.56,
@@ -29450,7 +29496,7 @@
     },
     {
       "date": "2026-11-10",
-      "nav": 51.8289,
+      "nav": 52.3034,
       "equityRmb": 119429,
       "csi300Nav": 1.0446,
       "dailyReturnPct": 2.33,
@@ -29465,8 +29511,8 @@
     },
     {
       "date": "2026-11-11",
-      "nav": 53.4286,
-      "equityRmb": 123116,
+      "nav": 53.9178,
+      "equityRmb": 123115,
       "csi300Nav": 1.0488,
       "dailyReturnPct": 3.12,
       "csi300DailyReturnPct": 0.41,
@@ -29480,7 +29526,7 @@
     },
     {
       "date": "2026-11-12",
-      "nav": 52.5894,
+      "nav": 53.0708,
       "equityRmb": 121182,
       "csi300Nav": 1.0407,
       "dailyReturnPct": -1.52,
@@ -29495,7 +29541,7 @@
     },
     {
       "date": "2026-11-13",
-      "nav": 50.423,
+      "nav": 50.8847,
       "equityRmb": 116190,
       "csi300Nav": 1.0336,
       "dailyReturnPct": -4.17,
@@ -29510,7 +29556,7 @@
     },
     {
       "date": "2026-11-16",
-      "nav": 49.3535,
+      "nav": 49.8054,
       "equityRmb": 113725,
       "csi300Nav": 1.0242,
       "dailyReturnPct": -5.4,
@@ -29525,7 +29571,7 @@
     },
     {
       "date": "2026-11-17",
-      "nav": 49.3182,
+      "nav": 49.7697,
       "equityRmb": 113644,
       "csi300Nav": 1.0233,
       "dailyReturnPct": -1.2,
@@ -29540,7 +29586,7 @@
     },
     {
       "date": "2026-11-18",
-      "nav": 49.3684,
+      "nav": 49.8203,
       "equityRmb": 113759,
       "csi300Nav": 1.0252,
       "dailyReturnPct": 0.1,
@@ -29555,7 +29601,7 @@
     },
     {
       "date": "2026-11-19",
-      "nav": 49.3387,
+      "nav": 49.7904,
       "equityRmb": 113691,
       "csi300Nav": 1.0255,
       "dailyReturnPct": -0.05,
@@ -29570,7 +29616,7 @@
     },
     {
       "date": "2026-11-20",
-      "nav": 49.3245,
+      "nav": 49.7761,
       "equityRmb": 113658,
       "csi300Nav": 1.0177,
       "dailyReturnPct": -0.02,
@@ -29585,7 +29631,7 @@
     },
     {
       "date": "2026-11-23",
-      "nav": 49.3147,
+      "nav": 49.7662,
       "equityRmb": 113636,
       "csi300Nav": 1.0186,
       "dailyReturnPct": -0.02,
@@ -29600,7 +29646,7 @@
     },
     {
       "date": "2026-11-24",
-      "nav": 49.3132,
+      "nav": 49.7646,
       "equityRmb": 113632,
       "csi300Nav": 1.02,
       "dailyReturnPct": 0,
@@ -29615,7 +29661,7 @@
     },
     {
       "date": "2026-11-25",
-      "nav": 49.2967,
+      "nav": 49.748,
       "equityRmb": 113594,
       "csi300Nav": 1.0032,
       "dailyReturnPct": -0.03,
@@ -29630,7 +29676,7 @@
     },
     {
       "date": "2026-11-26",
-      "nav": 49.2767,
+      "nav": 49.7278,
       "equityRmb": 113548,
       "csi300Nav": 1.0038,
       "dailyReturnPct": -0.04,
@@ -29645,7 +29691,7 @@
     },
     {
       "date": "2026-11-27",
-      "nav": 49.2285,
+      "nav": 49.6792,
       "equityRmb": 113437,
       "csi300Nav": 1.0456,
       "dailyReturnPct": -0.1,
@@ -29660,8 +29706,8 @@
     },
     {
       "date": "2026-11-30",
-      "nav": 49.9673,
-      "equityRmb": 115140,
+      "nav": 50.4247,
+      "equityRmb": 115139,
       "csi300Nav": 1.0588,
       "dailyReturnPct": 2.68,
       "csi300DailyReturnPct": 1.26,
@@ -29675,7 +29721,7 @@
     },
     {
       "date": "2026-12-01",
-      "nav": 49.3736,
+      "nav": 49.8256,
       "equityRmb": 113772,
       "csi300Nav": 1.0505,
       "dailyReturnPct": -1.87,
@@ -29690,7 +29736,7 @@
     },
     {
       "date": "2026-12-02",
-      "nav": 50.2707,
+      "nav": 50.7309,
       "equityRmb": 115839,
       "csi300Nav": 1.0489,
       "dailyReturnPct": 2.46,
@@ -29705,7 +29751,7 @@
     },
     {
       "date": "2026-12-03",
-      "nav": 51.6617,
+      "nav": 52.1347,
       "equityRmb": 119044,
       "csi300Nav": 1.0448,
       "dailyReturnPct": 1.9,
@@ -29720,7 +29766,7 @@
     },
     {
       "date": "2026-12-04",
-      "nav": 48.9123,
+      "nav": 49.3601,
       "equityRmb": 112709,
       "csi300Nav": 1.0308,
       "dailyReturnPct": -4.22,
@@ -29735,7 +29781,7 @@
     },
     {
       "date": "2026-12-07",
-      "nav": 48.1156,
+      "nav": 48.5561,
       "equityRmb": 110873,
       "csi300Nav": 1.0278,
       "dailyReturnPct": -1.6,
@@ -29750,7 +29796,7 @@
     },
     {
       "date": "2026-12-08",
-      "nav": 49.4567,
+      "nav": 49.9095,
       "equityRmb": 113963,
       "csi300Nav": 1.0329,
       "dailyReturnPct": 2.93,
@@ -29765,7 +29811,7 @@
     },
     {
       "date": "2026-12-09",
-      "nav": 48.627,
+      "nav": 49.0722,
       "equityRmb": 112051,
       "csi300Nav": 1.0283,
       "dailyReturnPct": -1.21,
@@ -29780,7 +29826,7 @@
     },
     {
       "date": "2026-12-10",
-      "nav": 49.8846,
+      "nav": 50.3413,
       "equityRmb": 114949,
       "csi300Nav": 1.0337,
       "dailyReturnPct": 2.08,
@@ -29795,7 +29841,7 @@
     },
     {
       "date": "2026-12-11",
-      "nav": 50.4122,
+      "nav": 50.8737,
       "equityRmb": 116165,
       "csi300Nav": 1.0267,
       "dailyReturnPct": 0.63,
@@ -29810,7 +29856,7 @@
     },
     {
       "date": "2026-12-14",
-      "nav": 50.4408,
+      "nav": 50.9026,
       "equityRmb": 116231,
       "csi300Nav": 1.0289,
       "dailyReturnPct": 0.28,
@@ -29825,7 +29871,7 @@
     },
     {
       "date": "2026-12-15",
-      "nav": 50.3788,
+      "nav": 50.84,
       "equityRmb": 116088,
       "csi300Nav": 1.0271,
       "dailyReturnPct": 0.2,
@@ -29840,7 +29886,7 @@
     },
     {
       "date": "2026-12-16",
-      "nav": 50.0986,
+      "nav": 50.5573,
       "equityRmb": 115442,
       "csi300Nav": 1.0281,
       "dailyReturnPct": -0.4,
@@ -29855,7 +29901,7 @@
     },
     {
       "date": "2026-12-17",
-      "nav": 50.6568,
+      "nav": 51.1206,
       "equityRmb": 116728,
       "csi300Nav": 1.0274,
       "dailyReturnPct": 0.93,
@@ -29870,7 +29916,7 @@
     },
     {
       "date": "2026-12-18",
-      "nav": 50.1872,
+      "nav": 50.6467,
       "equityRmb": 115646,
       "csi300Nav": 1.027,
       "dailyReturnPct": -0.6,
@@ -29885,7 +29931,7 @@
     },
     {
       "date": "2026-12-21",
-      "nav": 51.1001,
+      "nav": 51.5679,
       "equityRmb": 117750,
       "csi300Nav": 1.0261,
       "dailyReturnPct": 1.28,
@@ -30072,13 +30118,13 @@
     },
     {
       "date": "2026-12-22",
-      "nav": 50.1559,
-      "equityRmb": 115574,
+      "nav": 50.5825,
+      "equityRmb": 115500,
       "csi300Nav": 1.0182,
-      "dailyReturnPct": -1.47,
+      "dailyReturnPct": -2.01,
       "csi300DailyReturnPct": -0.78,
-      "cumReturnPct": 15.57,
-      "maxDrawdownPct": -8.61,
+      "cumReturnPct": 15.5,
+      "maxDrawdownPct": -9.11,
       "holdingsCount": 10,
       "cashRmb": 0,
       "equityExposurePct": 113.9,
@@ -30087,13 +30133,13 @@
     },
     {
       "date": "2026-12-23",
-      "nav": 48.6074,
-      "equityRmb": 112006,
+      "nav": 48.988,
+      "equityRmb": 111859,
       "csi300Nav": 1.0112,
-      "dailyReturnPct": -2.5,
+      "dailyReturnPct": -3.05,
       "csi300DailyReturnPct": -0.68,
-      "cumReturnPct": 12.01,
-      "maxDrawdownPct": -10.9,
+      "cumReturnPct": 11.86,
+      "maxDrawdownPct": -11.89,
       "holdingsCount": 10,
       "cashRmb": 14700,
       "equityExposurePct": 110.8,
@@ -30274,16 +30320,16 @@
     },
     {
       "date": "2026-12-24",
-      "nav": 48.706,
-      "equityRmb": 100400,
+      "nav": 49.0852,
+      "equityRmb": 100370,
       "csi300Nav": 1.0112,
-      "dailyReturnPct": 0.4,
+      "dailyReturnPct": 0.37,
       "csi300DailyReturnPct": 0,
-      "cumReturnPct": 12.23,
-      "maxDrawdownPct": -10.54,
+      "cumReturnPct": 12.08,
+      "maxDrawdownPct": -11.56,
       "holdingsCount": 8,
       "cashRmb": 100,
-      "equityExposurePct": 98.5,
+      "equityExposurePct": 105.9,
       "tradesCount": 13,
       "executedTradesSummary": "SELL 300756.SZ 800股；REDUCE 001231.SZ 600股；SELL 002887.SZ 800股；REDUCE 688399.SH 600股 等13笔",
       "heldPositions": [
@@ -30427,6 +30473,20 @@
     }
   ],
   "runLogs": [
+    {
+      "runId": "run-51611263985",
+      "runAtCst": "2026-12-24 23:07:58",
+      "marketDate": "2026-12-24",
+      "clockText": "23:07:58",
+      "source": "github_actions",
+      "status": "pushed_summary",
+      "quotesUpdated": true,
+      "tradesDetected": 13,
+      "pushedTrades": 0,
+      "pushedOrders": 0,
+      "dailySummarySent": true,
+      "note": "16:00 每日持仓与交易汇总已发送（当日成交 13 笔 · 持仓 8 只）"
+    },
     {
       "runId": "run-51532908991",
       "runAtCst": "2026-12-24 15:08:38",
