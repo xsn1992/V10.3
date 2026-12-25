@@ -424,16 +424,17 @@ export async function detectAndPushNewTradeSignals(params: {
     return !dispatchedTradeKeys.has(key);
   });
 
-  // Capture active BUY/SELL target orders during:
+  // Always emit next-day 09:35 pre-execution order plan in:
   // 1) Pre-open window (09:00-09:34 CST) prior to opening TWAP execution
-  // 2) Pre-close / post-close window (14:45-16:30 CST) when next-day TWAP queue is formed or delayed cron catches up
+  // 2) Pre-close, post-close, and evening (14:45-23:59 CST) so tomorrow's 09:35 plan arrives
+  //    the evening before instead of depending on GitHub's morning cron timing
+  // 3) Early morning before open (00:00-08:59 CST) on weekdays
   const inOrderSignalWindow =
     session.isPreOpenSignal ||
     session.isPreCloseAuction ||
     session.phase === 'post_close_sync' ||
     (session.isWeekday &&
-      session.clockText >= '14:45:00' &&
-      session.clockText <= '16:30:00');
+      (session.clockText >= '14:45:00' || session.clockText < '09:00:00'));
   const activeOrders = inOrderSignalWindow
     ? params.orders.filter((o) => {
         if (o.action === 'HOLD' || !Number.isFinite(o.shares) || o.shares < 100) return false;
@@ -448,12 +449,20 @@ export async function detectAndPushNewTradeSignals(params: {
 
   const allResults: Array<{ channel: string; ok: boolean; detail: string }> = [];
   let pushedTrades = 0;
-  for (let i = 0; i < newTrades.length; i++) {
-    const t = newTrades[i];
+  const allDelayedOpeningBatch =
+    newTrades.length > 3 &&
+    newTrades.every(
+      (t) =>
+        t.date < session.dateStr ||
+        (t.execTime <= '09:45:00' && session.clockText >= '10:00:00')
+    );
+
+  if (allDelayedOpeningBatch) {
+    // Batch missed-window replay fills into ONE clean summary instead of spamming 10+ DingTalk alerts
     const res = await sender({
       strategyLabel: params.strategyLabel,
-      marketDate: t.date || params.marketDate,
-      trades: [t],
+      marketDate: params.marketDate,
+      trades: newTrades,
       orders: [],
       triggerSource: 'auto_live',
       summaryMode: 'trade_alert',
@@ -461,12 +470,32 @@ export async function detectAndPushNewTradeSignals(params: {
     });
     allResults.push(...res.results);
     if (res.sentCount > 0) {
-      dispatchedTradeKeys.add(`T|${t.date}|${t.code}|${t.side}|${t.execTime}`);
-      pushedTrades++;
+      for (const t of newTrades) {
+        dispatchedTradeKeys.add(`T|${t.date}|${t.code}|${t.side}|${t.execTime}`);
+      }
+      pushedTrades = newTrades.length;
     }
-    // Brief polite pause between consecutive DingTalk messages to stay within robot rate limits (20/min)
-    if (i < newTrades.length - 1 && !params.dispatchFn) {
-      await new Promise((r) => setTimeout(r, 500));
+  } else {
+    for (let i = 0; i < newTrades.length; i++) {
+      const t = newTrades[i];
+      const res = await sender({
+        strategyLabel: params.strategyLabel,
+        marketDate: t.date || params.marketDate,
+        trades: [t],
+        orders: [],
+        triggerSource: 'auto_live',
+        summaryMode: 'trade_alert',
+        portfolioStats: params.portfolioStats,
+      });
+      allResults.push(...res.results);
+      if (res.sentCount > 0) {
+        dispatchedTradeKeys.add(`T|${t.date}|${t.code}|${t.side}|${t.execTime}`);
+        pushedTrades++;
+      }
+      // Brief polite pause between consecutive DingTalk messages to stay within robot rate limits (20/min)
+      if (i < newTrades.length - 1 && !params.dispatchFn) {
+        await new Promise((r) => setTimeout(r, 500));
+      }
     }
   }
 

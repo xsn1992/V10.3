@@ -172,16 +172,16 @@ async function runSingleTick(opts: {
 
   const session = getTradingSessionStatus();
   const inGithubWindow = isWithinGithubCatchupWindow();
-  // Persist closing daily K-lines starting 15:05 CST (+ queue catch-up up to 18:30 CST)
+  // Persist closing daily K-lines starting 15:05 CST (+ evening backup catch-up up to 22:30 CST)
   const isPostCloseSyncClockWindow =
     session.isWeekday &&
     session.clockText >= '15:05:00' &&
-    session.clockText <= '18:30:00';
-  // Dedicated 16:00 CST daily closing summary window (+ queue catch-up up to 18:30 CST)
+    session.clockText <= '22:30:00';
+  // Dedicated 16:00 CST daily closing summary + next-day 09:35 plan window (+ evening backup up to 22:30 CST)
   const isDailySummaryClockWindow =
     session.isWeekday &&
     session.clockText >= '15:58:00' &&
-    session.clockText <= '18:30:00';
+    session.clockText <= '22:30:00';
   const shouldSyncDailyHistory = syncDailyHistory || isPostCloseSyncClockWindow;
   const shouldPushDailySummary = pushDailySummary || isDailySummaryClockWindow;
 
@@ -189,8 +189,14 @@ async function runSingleTick(opts: {
     `[AV10] CST=${session.dateStr} ${session.clockText} | phase=${session.phase} | inCronWindow=${inGithubWindow} | strategy=${strategy.shortTag} | force=${forceRun}`
   );
 
-  if (!inGithubWindow && !forceRun && !shouldSyncDailyHistory && !shouldPushDailySummary) {
-    console.log('[AV10] Outside Mon-Fri 09:30-11:30 / 13:00-15:05 / 16:00 CST window; skipping.');
+  if (
+    !inGithubWindow &&
+    !session.isPreOpenSignal &&
+    !forceRun &&
+    !shouldSyncDailyHistory &&
+    !shouldPushDailySummary
+  ) {
+    console.log('[AV10] Outside Mon-Fri 09:00-11:30 / 13:00-15:05 / 16:00-22:30 CST window; skipping.');
     return { pushedTrades: 0, pushedOrders: 0, dailySummarySent: false };
   }
 
@@ -270,11 +276,16 @@ async function runSingleTick(opts: {
     result.series.length >= 2
       ? result.series[result.series.length - 2].date
       : marketDate;
-  const lookbackDates =
-    (state.dispatchedKeys.length > 0 || (existingArchive.dispatchedKeys?.length ?? 0) > 0) &&
-    prevMarketDate !== marketDate
-      ? [prevMarketDate, marketDate]
-      : [marketDate];
+  // Only catch up prevMarketDate fills during the morning session if yesterday's closing summary wasn't already sent,
+  // so afternoon/post-close runs never re-push adjusted historical fills from yesterday.
+  const canCatchupPrevDay =
+    prevMarketDate !== marketDate &&
+    session.clockText < '10:30:00' &&
+    knownLastSummaryDate !== prevMarketDate &&
+    (state.dispatchedKeys.length > 0 || (existingArchive.dispatchedKeys?.length ?? 0) > 0);
+  const lookbackDates = canCatchupPrevDay
+    ? [prevMarketDate, marketDate]
+    : [marketDate];
 
   const lastPt = result.series[result.series.length - 1];
   const useFixedPrincipal = shouldDefaultFixedPrincipal(result.config);
@@ -502,10 +513,10 @@ async function main() {
       return;
     }
     const isMorning = init.minutesOfDay < 12 * 60;
-    const sessionStart = isMorning ? 9 * 60 + 30 : 13 * 60;
+    const sessionStart = isMorning ? 9 * 60 + 15 : 13 * 60;
     const sessionEnd = isMorning ? 11 * 60 + 30 : 15 * 60 + 5;
     console.log(
-      `[AV10] Session daemon started at ${init.dateStr} ${init.clockText} CST (target ${isMorning ? '09:30-11:30' : '13:00-15:05'}, exact 5-min wall-clock ticks).`
+      `[AV10] Session daemon started at ${init.dateStr} ${init.clockText} CST (target ${isMorning ? '09:15-11:30' : '13:00-15:05'}, exact 5-min wall-clock ticks).`
     );
 
     // Pre-warm dataset in memory before market open so first tick fires within ~1-2s!

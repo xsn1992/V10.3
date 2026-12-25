@@ -1639,6 +1639,127 @@ test('GitHub catch-up window and lookbackDates recover missed prior-session trad
   assert.equal(dupRes.pushedTrades, 0);
 });
 
+test('Post-close 15:08 delayed 09:35 fills batch into one warning summary and evening 19:27 still emits next-day 09:35 plan', async () => {
+  const mkCst = (isoLocal: string) => new Date(`${isoLocal}+08:00`);
+  const { detectAndPushNewTradeSignals } = await import('../../server/pushService');
+  const sent: Array<{ mode?: string; title: string; markdown: string; tradeCount: number; orderCount: number }> = [];
+
+  const mkLateFill = (id: number, code: string, side: 'BUY' | 'SELL') => ({
+    id,
+    date: '2026-12-24',
+    execTime: '09:35:00',
+    execWindow: '早盘TWAP优先先卖 (09:35–09:37 · 避开09:30/14:50)',
+    code,
+    name: `测试标的${id}`,
+    sector: '科技',
+    assetType: 'stock' as const,
+    isTZero: false,
+    side,
+    shares: 200,
+    execPrice: 10.5,
+    amountRmb: 2100,
+    feeRmb: 5,
+    prevWeightPct: side === 'SELL' ? 10 : 0,
+    targetWeightPct: side === 'SELL' ? 0 : 10,
+    entryDate: null,
+    holdingWeeks: null,
+    holdingDays: null,
+    avgCostPrice: 10.5,
+    realizedPnlRmb: null,
+    realizedPnlPct: null,
+    reason: '策略测试',
+  });
+
+  const nextOrder = {
+    code: '511580.SH',
+    name: '国债ETF招商',
+    sector: '债券',
+    assetType: 'etf' as const,
+    action: 'BUY' as const,
+    execTime: '09:35:00',
+    execWindow: '早盘TWAP优先先卖后买 (09:35–09:40)',
+    prevWeight: 0,
+    targetWeight: 12.5,
+    shares: 100,
+    refPrice: 110.35,
+    estimatedAmount: 11035,
+    stopLossPrice: 108.5,
+    takeProfitPrice: 0,
+    mlScore: 80,
+    reason: '次日预执行测试',
+  };
+
+  // 1) 15:08 CST delayed run with 4 morning 09:35 fills + 1 next-day order
+  const res1508 = await detectAndPushNewTradeSignals({
+    strategyLabel: 'V10无前视 · 八核 Top-7 集成',
+    marketDate: '2026-12-24',
+    trades: [
+      mkLateFill(1, '600001.SH', 'SELL'),
+      mkLateFill(2, '600002.SH', 'SELL'),
+      mkLateFill(3, '600003.SH', 'BUY'),
+      mkLateFill(4, '600004.SH', 'BUY'),
+    ],
+    orders: [nextOrder],
+    now: mkCst('2026-12-24T15:08:00'),
+    forceChannelsEnabled: true,
+    dispatchFn: async (p) => {
+      const msg = formatTradeExecPushMarkdown({
+        strategyLabel: p.strategyLabel,
+        marketDate: p.marketDate,
+        clockText: '15:08:00',
+        trades: p.trades,
+        orders: p.orders,
+        triggerSource: p.triggerSource,
+        summaryMode: p.summaryMode,
+      });
+      sent.push({
+        mode: p.summaryMode,
+        title: msg.title,
+        markdown: msg.markdown,
+        tradeCount: p.trades?.length ?? 0,
+        orderCount: p.orders?.length ?? 0,
+      });
+      return { sentCount: 1, results: [{ channel: '钉钉机器人', ok: true, detail: 'mocked' }] };
+    },
+  });
+
+  assert.equal(res1508.pushedTrades, 4);
+  assert.equal(res1508.pushedOrders, 1);
+  // Batched into 1 trade replay message + 1 next-day order plan message = 2 total (NOT 5!)
+  assert.equal(sent.length, 2);
+  assert.equal(sent[0].tradeCount, 4);
+  assert.ok(sent[0].title.includes('收盘补发·已过早盘窗口'));
+  assert.ok(sent[0].markdown.includes('已过 09:35–09:40 早盘执行窗口'));
+  assert.ok(sent[1].title.includes('明日09:35调仓计划'));
+
+  // 2) Evening 19:27 CST run must still emit next-day 09:35 order plan (no 16:30 cutoff)
+  const sentEvening: string[] = [];
+  const res1927 = await detectAndPushNewTradeSignals({
+    strategyLabel: 'V10无前视 · 八核 Top-7 集成',
+    marketDate: '2026-12-25',
+    trades: [],
+    orders: [{ ...nextOrder, code: '518880.SH', name: '黄金ETF华安', targetWeight: 15.0 }],
+    now: mkCst('2026-12-25T19:27:00'),
+    forceChannelsEnabled: true,
+    dispatchFn: async (p) => {
+      const msg = formatTradeExecPushMarkdown({
+        strategyLabel: p.strategyLabel,
+        marketDate: p.marketDate,
+        clockText: '19:27:00',
+        trades: p.trades,
+        orders: p.orders,
+        triggerSource: p.triggerSource,
+        summaryMode: p.summaryMode,
+      });
+      sentEvening.push(msg.title);
+      return { sentCount: 1, results: [{ channel: '钉钉机器人', ok: true, detail: 'mocked' }] };
+    },
+  });
+  assert.equal(res1927.pushedOrders, 1);
+  assert.equal(sentEvening.length, 1);
+  assert.ok(sentEvening[0].includes('明日09:35调仓计划'));
+});
+
 test('Push messages always include full current holdings table, zero 0-share rows, and support 15:30 daily closing summary mode', () => {
   const mkCst = (isoLocal: string) => new Date(`${isoLocal}+08:00`);
   // Exact China session schedule checkpoints: Mon-Fri 09:30-11:30, 13:00-15:00, and 15:30 CST

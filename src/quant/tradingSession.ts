@@ -340,6 +340,17 @@ export function formatTradeExecPushMarkdown(params: {
   const isDaily1600 = summaryMode === 'daily_1600_summary';
   const isDailySummary = summaryMode === 'daily_1530_summary' || isDaily1600;
   const isTest = triggerSource === 'manual_test' && !isDailySummary;
+  const isDelayedTradeFill = (t: TradeRecord): boolean => {
+    if (isTest || isDailySummary) return false;
+    if (t.date < marketDate && summaryMode === 'trade_alert') return true;
+    // Flag opening TWAP fills (<= 09:45) dispatched at/after 10:00 CST as delayed replay alerts
+    return t.execTime <= '09:45:00' && clockText >= '10:00:00' && t.date <= marketDate;
+  };
+  const hasDelayedReplay =
+    summaryMode === 'trade_alert' &&
+    cleanTrades.length > 0 &&
+    cleanTrades.every((t) => isDelayedTradeFill(t));
+  const isNextDayPlanWindow = clockText >= '14:45:00' || clockText < '09:00:00';
   const singleTrade = !isTest && !isDailySummary && cleanTrades.length === 1 ? cleanTrades[0] : null;
   const todayRet = portfolioStats?.todayReturnPct ?? 0;
   const todayRetStr = `${todayRet >= 0 ? '+' : ''}${todayRet.toFixed(2)}%`;
@@ -348,15 +359,28 @@ export function formatTradeExecPushMarkdown(params: {
     ? `[${isDaily1600 ? '16:00' : '15:30'} 收盘总结] ApexQuant ${strategyLabel} (${marketDate}) ｜ 当日 ${todayRetStr} ｜ 持仓 ${cleanHeldPositions.length}只 / 成交 ${cleanTrades.length}笔`
     : isTest
       ? `[测试推送] ApexQuant ${strategyLabel} 实时信号通道测试 (${marketDate})`
-      : singleTrade
-        ? `[实盘成交] ${singleTrade.side} ${singleTrade.code} ${singleTrade.name} (¥${singleTrade.amountRmb.toLocaleString()} · ${singleTrade.date} ${singleTrade.execTime})`
-        : `[实盘交易信号] ApexQuant ${strategyLabel} ${marketDate} 调仓与成交提醒`;
+      : summaryMode === 'order_alert'
+        ? isNextDayPlanWindow
+          ? `[明日09:35调仓计划] ApexQuant ${strategyLabel} (基于 ${marketDate} 收盘信号 · ${orders.filter((o) => o.action !== 'HOLD' && o.shares >= 100).length}笔)`
+          : `[今日09:35开盘计划] ApexQuant ${strategyLabel} (${marketDate} · ${orders.filter((o) => o.action !== 'HOLD' && o.shares >= 100).length}笔)`
+        : singleTrade
+          ? hasDelayedReplay
+            ? `[收盘补发·已过09:35窗口] ${singleTrade.side} ${singleTrade.code} ${singleTrade.name} (原定 ${singleTrade.date} ${singleTrade.execTime})`
+            : `[实盘成交] ${singleTrade.side} ${singleTrade.code} ${singleTrade.name} (¥${singleTrade.amountRmb.toLocaleString()} · ${singleTrade.date} ${singleTrade.execTime})`
+          : hasDelayedReplay
+            ? `[收盘补发·已过早盘窗口] ApexQuant ${strategyLabel} (${marketDate} · 共${cleanTrades.length}笔回放成交)`
+            : `[实盘交易信号] ApexQuant ${strategyLabel} ${marketDate} 调仓与成交提醒`;
 
   const lines: string[] = [
     `### ${title}`,
     `- 触发时间: ${marketDate} ${clockText} (北京时间 CST)`,
     `- 策略版本: ${strategyLabel}`,
   ];
+  if (hasDelayedReplay) {
+    lines.push(
+      `- 时效提示: **已过 09:35–09:40 早盘执行窗口**（系延迟/收盘回放核对，非实时开盘指令，请勿按早盘价追单；下一交易日挂单请以【明日09:35调仓计划】为准）`
+    );
+  }
   const hasCompoundedNote =
     portfolioStats &&
     Number.isFinite(portfolioStats.totalEquityRmb) &&
@@ -394,13 +418,18 @@ export function formatTradeExecPushMarkdown(params: {
     `<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;max-width:760px;margin:0 auto;padding:16px;border:1px solid #e2e8f0;border-radius:8px;background:#ffffff;color:#0f172a;">`,
     `<h2 style="margin:0 0 8px 0;font-size:16px;color:#1e3a8a;">${escapeHtmlText(title)}</h2>`,
     `<p style="margin:0 0 8px 0;font-size:13px;color:#475569;">触发时间：<strong>${escapeHtmlText(marketDate)} ${escapeHtmlText(clockText)} (Asia/Shanghai)</strong> ｜ 策略版本：<strong>${escapeHtmlText(strategyLabel)}</strong></p>`,
+    hasDelayedReplay
+      ? `<p style="margin:0 0 8px 0;padding:8px 10px;border-radius:6px;background:#fef3c7;color:#92400e;font-size:12px;">时效提示：已过 09:35–09:40 早盘执行窗口（系延迟/收盘回放核对，非实时开盘指令，请勿按早盘价追单；下一交易日挂单请以【明日09:35调仓计划】为准）。</p>`
+      : '',
     acctSummaryHtml,
   ];
 
   if (cleanTrades.length > 0) {
     const tradeHeading = isDailySummary
       ? `今日实盘成交汇总（共 ${cleanTrades.length} 笔）：`
-      : '实际触发买卖成交明细：';
+      : hasDelayedReplay
+        ? `延迟补发 / 收盘回放成交明细（共 ${cleanTrades.length} 笔，仅供核对）：`
+        : '实际触发买卖成交明细：';
     lines.push(`**${tradeHeading}**`);
     htmlBlocks.push(
       `<h3 style="margin:12px 0 6px 0;font-size:14px;color:#0f172a;">${escapeHtmlText(tradeHeading)}</h3><ul style="margin:0 0 12px 0;padding-left:18px;font-size:13px;line-height:1.7;">`
@@ -454,7 +483,9 @@ export function formatTradeExecPushMarkdown(params: {
     if (cleanTrades.length > 0) lines.push('');
     const ordHeading =
       active.length > 0
-        ? '最新买卖调仓指令（TWAP / 预执行窗口）：'
+        ? isNextDayPlanWindow || isDailySummary
+          ? `下一交易日 09:35–09:40 预执行调仓计划（基于 ${marketDate} 收盘信号，可提前准备）：`
+          : '今日 09:35–09:40 开盘 TWAP 预执行计划：'
         : '当前最新持仓参考：';
     lines.push(`**${ordHeading}**`);
     htmlBlocks.push(
