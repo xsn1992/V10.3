@@ -152,6 +152,38 @@ jobs:
           path: .apexquant-push-state.json
           key: apexquant-push-state-v2-${{ github.run_id }}
 
+      - name: Notify DingTalk on failure
+        if: failure()
+        continue-on-error: true
+        env:
+          TZ: Asia/Shanghai
+          PUSH_DINGTALK_WEBHOOK: ${{ secrets.PUSH_DINGTALK_WEBHOOK }}
+          PUSH_DINGTALK_SECRET: ${{ secrets.PUSH_DINGTALK_SECRET }}
+          PUSH_DINGTALK_KEYWORD: ${{ secrets.PUSH_DINGTALK_KEYWORD || 'V10' }}
+          JOB_LABEL: 'av10-live-session'
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node -e '
+            const crypto = require("node:crypto");
+            const base = (process.env.PUSH_DINGTALK_WEBHOOK || "").trim();
+            if (!base) { console.log("No DingTalk webhook secret; skipping failure alert."); process.exit(0); }
+            let url = base;
+            const secret = (process.env.PUSH_DINGTALK_SECRET || "").trim();
+            if (secret) {
+              const ts = Date.now();
+              const sign = encodeURIComponent(crypto.createHmac("sha256", secret).update(`${ts}\n${secret}`).digest("base64"));
+              url += (url.includes("?") ? "&" : "?") + `timestamp=${ts}&sign=${sign}`;
+            }
+            const kw = (process.env.PUSH_DINGTALK_KEYWORD || "V10").trim();
+            const now = new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
+            const title = `${kw} 实盘任务运行失败 (${process.env.JOB_LABEL})`;
+            const text = `### ${title}\n- 时间：${now} (CST)\n- 触发方式：${process.env.EVENT_NAME}\n- 任务：\`${process.env.JOB_LABEL}\`\n- 日志链接：[查看运行详情](${process.env.RUN_URL})\n- 建议：请打开日志排查，必要时手动点一次 \`workflow_dispatch\` 补跑。`;
+            fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ msgtype: "markdown", markdown: { title, text } }) })
+              .then(async r => console.log("Failure alert:", r.status, await r.text()))
+              .catch(e => console.error("Failure alert error:", e.message));
+          '
+
   # Job 2: Watchdog failover & manual dispatch single-shot runner
   av10-watchdog-or-manual:
     if: >-
@@ -309,6 +341,38 @@ jobs:
           path: .apexquant-push-state.json
           key: apexquant-push-state-v2-${{ github.run_id }}
 
+      - name: Notify DingTalk on failure
+        if: failure()
+        continue-on-error: true
+        env:
+          TZ: Asia/Shanghai
+          PUSH_DINGTALK_WEBHOOK: ${{ secrets.PUSH_DINGTALK_WEBHOOK }}
+          PUSH_DINGTALK_SECRET: ${{ secrets.PUSH_DINGTALK_SECRET }}
+          PUSH_DINGTALK_KEYWORD: ${{ secrets.PUSH_DINGTALK_KEYWORD || 'V10' }}
+          JOB_LABEL: 'av10-watchdog-or-manual'
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node -e '
+            const crypto = require("node:crypto");
+            const base = (process.env.PUSH_DINGTALK_WEBHOOK || "").trim();
+            if (!base) { console.log("No DingTalk webhook secret; skipping failure alert."); process.exit(0); }
+            let url = base;
+            const secret = (process.env.PUSH_DINGTALK_SECRET || "").trim();
+            if (secret) {
+              const ts = Date.now();
+              const sign = encodeURIComponent(crypto.createHmac("sha256", secret).update(`${ts}\n${secret}`).digest("base64"));
+              url += (url.includes("?") ? "&" : "?") + `timestamp=${ts}&sign=${sign}`;
+            }
+            const kw = (process.env.PUSH_DINGTALK_KEYWORD || "V10").trim();
+            const now = new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
+            const title = `${kw} 实盘任务运行失败 (${process.env.JOB_LABEL})`;
+            const text = `### ${title}\n- 时间：${now} (CST)\n- 触发方式：${process.env.EVENT_NAME}\n- 任务：\`${process.env.JOB_LABEL}\`\n- 日志链接：[查看运行详情](${process.env.RUN_URL})\n- 建议：请打开日志排查，必要时手动点一次 \`workflow_dispatch\` 补跑。`;
+            fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ msgtype: "markdown", markdown: { title, text } }) })
+              .then(async r => console.log("Failure alert:", r.status, await r.text()))
+              .catch(e => console.error("Failure alert error:", e.message));
+          '
+
   # Job 3: Dedicated pre-warmed 16:00 CST daily holdings & trades summary + next-day 09:35 plan (+ 16:23 / 20:13 backups)
   av10-daily-summary:
     if: >-
@@ -431,3 +495,35 @@ jobs:
         with:
           path: .apexquant-push-state.json
           key: apexquant-push-state-v2-${{ github.run_id }}
+
+      - name: Notify DingTalk on failure
+        if: failure()
+        continue-on-error: true
+        env:
+          TZ: Asia/Shanghai
+          PUSH_DINGTALK_WEBHOOK: ${{ secrets.PUSH_DINGTALK_WEBHOOK }}
+          PUSH_DINGTALK_SECRET: ${{ secrets.PUSH_DINGTALK_SECRET }}
+          PUSH_DINGTALK_KEYWORD: ${{ secrets.PUSH_DINGTALK_KEYWORD || 'V10' }}
+          JOB_LABEL: 'av10-daily-summary'
+          RUN_URL: https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          node -e '
+            const crypto = require("node:crypto");
+            const base = (process.env.PUSH_DINGTALK_WEBHOOK || "").trim();
+            if (!base) { console.log("No DingTalk webhook secret; skipping failure alert."); process.exit(0); }
+            let url = base;
+            const secret = (process.env.PUSH_DINGTALK_SECRET || "").trim();
+            if (secret) {
+              const ts = Date.now();
+              const sign = encodeURIComponent(crypto.createHmac("sha256", secret).update(`${ts}\n${secret}`).digest("base64"));
+              url += (url.includes("?") ? "&" : "?") + `timestamp=${ts}&sign=${sign}`;
+            }
+            const kw = (process.env.PUSH_DINGTALK_KEYWORD || "V10").trim();
+            const now = new Date().toLocaleString("zh-CN", { timeZone: "Asia/Shanghai", hour12: false });
+            const title = `${kw} 实盘任务运行失败 (${process.env.JOB_LABEL})`;
+            const text = `### ${title}\n- 时间：${now} (CST)\n- 触发方式：${process.env.EVENT_NAME}\n- 任务：\`${process.env.JOB_LABEL}\`\n- 日志链接：[查看运行详情](${process.env.RUN_URL})\n- 建议：请打开日志排查，必要时手动点一次 \`workflow_dispatch\` 补跑。`;
+            fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ msgtype: "markdown", markdown: { title, text } }) })
+              .then(async r => console.log("Failure alert:", r.status, await r.text()))
+              .catch(e => console.error("Failure alert error:", e.message));
+          '
