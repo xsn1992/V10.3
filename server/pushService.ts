@@ -211,6 +211,7 @@ export async function dispatchToEnabledChannels(params: {
   summaryMode?: 'trade_alert' | 'order_alert' | 'daily_1530_summary' | 'daily_1600_summary' | 'manual_test';
   configOverride?: Partial<PushChannelConfig>;
   portfolioStats?: PushPortfolioStats;
+  extraMarkdownNote?: string;
 }): Promise<{
   sentCount: number;
   results: Array<{ channel: string; ok: boolean; detail: string }>;
@@ -221,7 +222,7 @@ export async function dispatchToEnabledChannels(params: {
     ...(params.configOverride ?? {}),
   };
   const { clockText } = getTradingSessionStatus();
-  const msg = formatTradeExecPushMarkdown({
+  const baseMsg = formatTradeExecPushMarkdown({
     strategyLabel: params.strategyLabel,
     marketDate: params.marketDate,
     clockText,
@@ -231,6 +232,14 @@ export async function dispatchToEnabledChannels(params: {
     summaryMode: params.summaryMode,
     portfolioStats: params.portfolioStats,
   });
+  const extra = (params.extraMarkdownNote || '').trim();
+  const msg = extra
+    ? {
+        ...baseMsg,
+        markdown: `${baseMsg.markdown}\n\n${extra}`,
+        plainText: `${baseMsg.plainText}\n\n${extra.replace(/[#*`]/g, '')}`,
+      }
+    : baseMsg;
 
   const results: Array<{ channel: string; ok: boolean; detail: string }> = [];
 
@@ -396,6 +405,7 @@ export async function detectAndPushNewTradeSignals(params: {
   dispatchFn?: typeof dispatchToEnabledChannels;
   forceChannelsEnabled?: boolean;
   portfolioStats?: PushPortfolioStats;
+  orderExtraNote?: string;
 }): Promise<{
   pushedTrades: number;
   pushedOrders: number;
@@ -509,6 +519,7 @@ export async function detectAndPushNewTradeSignals(params: {
       triggerSource: 'auto_live',
       summaryMode: 'order_alert',
       portfolioStats: params.portfolioStats,
+      extraMarkdownNote: params.orderExtraNote,
     });
     allResults.push(...res.results);
     if (res.sentCount > 0) {

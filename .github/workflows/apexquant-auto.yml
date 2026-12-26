@@ -114,6 +114,7 @@ jobs:
           PUSH_FEISHU_SECRET: ${{ secrets.PUSH_FEISHU_SECRET }}
           PUSH_WEBHOOK_ENABLED: ${{ secrets.PUSH_WEBHOOK_ENABLED || 'false' }}
           PUSH_WEBHOOK_URL: ${{ secrets.PUSH_WEBHOOK_URL }}
+          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
         run: npx tsx scripts/runGithubLivePush.ts
 
       - name: Commit updated V10 live trade ledger
@@ -309,6 +310,7 @@ jobs:
           PUSH_FEISHU_SECRET: ${{ secrets.PUSH_FEISHU_SECRET }}
           PUSH_WEBHOOK_ENABLED: ${{ secrets.PUSH_WEBHOOK_ENABLED || 'false' }}
           PUSH_WEBHOOK_URL: ${{ secrets.PUSH_WEBHOOK_URL }}
+          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
         run: npx tsx scripts/runGithubLivePush.ts
 
       - name: Commit updated V10 live trade ledger
@@ -465,6 +467,7 @@ jobs:
           PUSH_FEISHU_SECRET: ${{ secrets.PUSH_FEISHU_SECRET }}
           PUSH_WEBHOOK_ENABLED: ${{ secrets.PUSH_WEBHOOK_ENABLED || 'false' }}
           PUSH_WEBHOOK_URL: ${{ secrets.PUSH_WEBHOOK_URL }}
+          HITHINK_FINANCE_API_KEY: ${{ secrets.HITHINK_FINANCE_API_KEY }}
         run: npx tsx scripts/runGithubLivePush.ts
 
       - name: Commit updated V10 live trade ledger

@@ -63,6 +63,12 @@ import {
   ScreenerOhlcBar,
 } from './fullMarketScreener';
 import { buildZeroLookaheadAuditReport } from './lookaheadAudit';
+import {
+  formatFuyaoAuctionMarkdown,
+  formatFuyaoClosingMarkdown,
+  isFuyaoTradingDay,
+  normalizeToThscode,
+} from './fuyaoClient';
 import { BacktestResult } from './types';
 import { generatePythonStrategyBundle } from './pythonTemplates';
 import {
@@ -2161,4 +2167,82 @@ test('quantizeMergedTargetBasket enforces <=10 holdings, real 100-share lots, du
   });
   assert.equal(unfillable.shares.pricey, undefined);
   assert.ok(unfillable.shares.s1 >= 100 && unfillable.totalMarketValueRmb <= 100_000);
+});
+
+test('Fuyao client normalizes A-share codes, skips ETFs when stocksOnly, formats markdown, and degrades cleanly without API key', async () => {
+  assert.equal(normalizeToThscode('600519', true), '600519.SH');
+  assert.equal(normalizeToThscode('sz000001', true), '000001.SZ');
+  assert.equal(normalizeToThscode('300750.SZ', true), '300750.SZ');
+  assert.equal(normalizeToThscode('920002', true), '920002.BJ');
+  assert.equal(normalizeToThscode('510300', true), null);
+  assert.equal(normalizeToThscode('159915.SZ', true), null);
+  assert.equal(normalizeToThscode('510300', false), '510300.SH');
+
+  const auctionMd = formatFuyaoAuctionMarkdown([
+    {
+      thscode: '600519.SH',
+      code: '600519',
+      name: '贵州茅台',
+      auctionPrice: 1500,
+      auctionPct: 7.2,
+      auctionVolume: 100000,
+      auctionAmount: 1.5e8,
+      auctionUnmatched: 20000,
+      auctionTurnoverPct: 0.1,
+      auctionYesterdayRatioPct: 12,
+      auctionVolumeRatio: 3.8,
+      preClosePrice: 1400,
+    },
+  ]);
+  assert.ok(auctionMd.includes('600519'));
+  assert.ok(auctionMd.includes('高开偏猛'));
+  assert.ok(auctionMd.includes('放量异动'));
+
+  const closingMd = formatFuyaoClosingMarkdown(
+    {
+      tradeDate: '2026-12-25',
+      sealRate: 0.615,
+      limitUpCount: 29,
+      openCount: 15,
+      touchedCount: 44,
+      limitDownCount: 90,
+      maxBoardNum: 4,
+    },
+    [
+      {
+        thscode: '600519.SH',
+        code: '600519',
+        name: '贵州茅台',
+        peTtm: 23.3,
+        peMrq: 22.3,
+        pbMrq: 7.06,
+        psTtm: 11.0,
+        pcfTtm: 17.8,
+      },
+      {
+        thscode: '000001.SZ',
+        code: '000001',
+        name: '亏损测试',
+        peTtm: -8.5,
+        peMrq: -9.0,
+        pbMrq: 1.2,
+        psTtm: 2.0,
+        pcfTtm: -5.0,
+      },
+    ]
+  );
+  assert.ok(closingMd.includes('冰点退潮'));
+  assert.ok(closingMd.includes('61.5%'));
+  assert.ok(closingMd.includes('跌停 **90** 家'));
+  assert.ok(closingMd.includes('PE 23.3 / PB 7.06'));
+  assert.ok(closingMd.includes('亏损'));
+
+  const savedKey = process.env.HITHINK_FINANCE_API_KEY;
+  delete process.env.HITHINK_FINANCE_API_KEY;
+  try {
+    const res = await isFuyaoTradingDay('2026-12-25');
+    assert.equal(res, null);
+  } finally {
+    if (savedKey !== undefined) process.env.HITHINK_FINANCE_API_KEY = savedKey;
+  }
 });

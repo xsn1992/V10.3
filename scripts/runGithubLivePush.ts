@@ -37,6 +37,15 @@ import {
   importDispatchedTradeKeys,
   PushPortfolioStats,
 } from '../server/pushService';
+import {
+  fetchFuyaoAuctionSnapshot,
+  fetchFuyaoLimitUpSentiment,
+  fetchFuyaoValuations,
+  formatFuyaoAuctionMarkdown,
+  formatFuyaoClosingMarkdown,
+  hasFuyaoApiKey,
+  isFuyaoTradingDay,
+} from '../src/quant/fuyaoClient';
 
 interface PushStateFile {
   dispatchedKeys: string[];
@@ -200,6 +209,18 @@ async function runSingleTick(opts: {
     return { pushedTrades: 0, pushedOrders: 0, dailySummarySent: false };
   }
 
+  // Step 1: Official A-share holiday guard (skips Chinese statutory holidays cleanly when not forced)
+  if (!forceRun && hasFuyaoApiKey()) {
+    const isTrading = await isFuyaoTradingDay(session.dateStr);
+    if (isTrading === false) {
+      console.log(`[AV10] Fuyao calendar: ${session.dateStr} is a statutory market holiday; skipping run.`);
+      return { pushedTrades: 0, pushedOrders: 0, dailySummarySent: false };
+    }
+    if (isTrading === true) {
+      console.log(`[AV10] Fuyao calendar: ${session.dateStr} confirmed as official A-share trading day.`);
+    }
+  }
+
   const pushCfg = getInternalPushConfig();
   const hasChannel =
     pushCfg.dingtalkEnabled ||
@@ -353,6 +374,28 @@ async function runSingleTick(opts: {
   let dailySummarySent = false;
 
   if (!dryRun) {
+    // Step 1: Optional 09:20-09:45 CST call auction observation note for held & pending A-share stocks
+    let orderExtraNote = '';
+    if (
+      hasFuyaoApiKey() &&
+      session.clockText >= '09:20:00' &&
+      session.clockText <= '09:45:00'
+    ) {
+      try {
+        const auctionCodes = [
+          ...scaledOrders.filter((o) => o.action !== 'HOLD').map((o) => o.code),
+          ...cleanHeldPositions.map((p) => p.code),
+        ];
+        const auctionItems = await fetchFuyaoAuctionSnapshot(auctionCodes, 'final');
+        orderExtraNote = formatFuyaoAuctionMarkdown(auctionItems);
+        if (orderExtraNote) {
+          console.log(`[AV10] Fuyao auction snapshot fetched: ${auctionItems.length} stocks.`);
+        }
+      } catch (err) {
+        console.warn('[AV10] Fuyao auction note skipped:', err instanceof Error ? err.message : err);
+      }
+    }
+
     const pushRes = await detectAndPushNewTradeSignals({
       strategyLabel: strategy.label,
       marketDate,
@@ -360,6 +403,7 @@ async function runSingleTick(opts: {
       trades: scaledTrades,
       orders: scaledOrders,
       portfolioStats,
+      orderExtraNote,
     });
     pushedTrades = pushRes.pushedTrades;
     pushedOrders = pushRes.pushedOrders;
@@ -374,6 +418,23 @@ async function runSingleTick(opts: {
 
     // Send 16:00 daily summary even if intraday trades already dispatched earlier that day
     if (canSendDailySummary) {
+      let closingExtraNote = '';
+      if (hasFuyaoApiKey()) {
+        try {
+          const heldCodes = cleanHeldPositions.map((p) => p.code);
+          const [sentiment, valuations] = await Promise.all([
+            fetchFuyaoLimitUpSentiment(marketDate),
+            fetchFuyaoValuations(heldCodes),
+          ]);
+          closingExtraNote = formatFuyaoClosingMarkdown(sentiment, valuations);
+          console.log(
+            `[AV10] Fuyao closing enrichment: sentiment=${Boolean(sentiment)}, valuations=${valuations.length}`
+          );
+        } catch (err) {
+          console.warn('[AV10] Fuyao closing enrichment skipped:', err instanceof Error ? err.message : err);
+        }
+      }
+
       const summaryRes = await dispatchToEnabledChannels({
         strategyLabel: strategy.label,
         marketDate,
@@ -382,6 +443,7 @@ async function runSingleTick(opts: {
         triggerSource: forceRun && !isDailySummaryClockWindow ? 'manual_test' : 'auto_live',
         summaryMode: 'daily_1600_summary',
         portfolioStats,
+        extraMarkdownNote: closingExtraNote,
       });
       console.log(
         `[AV10] 16:00 Daily summary dispatch: sentCount=${summaryRes.sentCount}, results=${JSON.stringify(summaryRes.results)}`
