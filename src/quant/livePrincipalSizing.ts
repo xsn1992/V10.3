@@ -29,19 +29,27 @@ function allocateLotsWithinBudget(
   const exactLots = new Array<number>(items.length).fill(0);
   let usedCash = 0;
 
+  const estBuyFee = (amt: number) => (amt > 0 ? Math.max(5, amt * 0.00025) : 0);
+
   for (let i = 0; i < items.length; i++) {
     const { weightFrac, price } = items[i];
     if (!(weightFrac > 0.002) || !(price > 0)) continue;
     const rawLots = (safePrincipal * weightFrac) / (price * 100);
     exactLots[i] = rawLots;
-    const baseLots = Math.floor(rawLots);
-    if (baseLots > 0 && usedCash + baseLots * 100 * price <= safePrincipal * 1.0001) {
+    let baseLots = Math.floor(rawLots);
+    while (baseLots > 0) {
+      const addCost = baseLots * 100 * price;
+      if (usedCash + addCost + estBuyFee(addCost) <= safePrincipal) break;
+      baseLots--;
+    }
+    if (baseLots > 0) {
+      const addCost = baseLots * 100 * price;
       lots[i] = baseLots;
-      usedCash += baseLots * 100 * price;
+      usedCash += addCost + estBuyFee(addCost);
     }
   }
 
-  // Second pass: greedily top up fractional lots (e.g., 0.5–0.9 lots on 100k budget) while respecting total principal
+  // Second pass: greedily top up fractional lots (e.g., 0.5–0.9 lots on 100k budget) while respecting total principal including fees
   const order = items
     .map((_, i) => i)
     .filter((i) => items[i].weightFrac > 0.002 && items[i].price > 0)
@@ -51,9 +59,10 @@ function allocateLotsWithinBudget(
     const lotCost = items[i].price * 100;
     const frac = exactLots[i] - lots[i];
     const minFrac = lots[i] === 0 ? 0.35 : 0.5;
-    if (frac >= minFrac && usedCash + lotCost <= safePrincipal * 1.0001) {
+    const extraFee = lots[i] === 0 ? estBuyFee(lotCost) : lotCost * 0.00025;
+    if (frac >= minFrac && usedCash + lotCost + extraFee <= safePrincipal) {
       lots[i] += 1;
-      usedCash += lotCost;
+      usedCash += lotCost + extraFee;
     }
   }
 

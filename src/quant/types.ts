@@ -267,6 +267,8 @@ export interface TradeLedgerSummary {
   tZeroTradeCount: number;
   dynamicTpCount: number;
   dynamicSlCount: number;
+  avgHoldDays?: number;
+  holdSkips?: number;
 }
 
 export interface ExecutionOrder {
@@ -286,6 +288,7 @@ export interface ExecutionOrder {
   takeProfitPrice: number;
   mlScore: number;
   reason: string;
+  holdProtected?: boolean;
 }
 
 export interface DailyReviewReport {

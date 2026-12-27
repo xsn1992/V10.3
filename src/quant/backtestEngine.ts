@@ -4948,7 +4948,8 @@ function runCoreSimulation(
   customStockDataset?: RealStockDataset | null,
   v6Tuning?: Partial<V6TuningParams>,
   captureBaseSnaps = 0,
-  captureDailyTargets = false
+  captureDailyTargets = false,
+  precomputedCoreBook?: CoreBookSnapCarrier | null
 ) {
   const useV4 = Boolean(config.useV4StockAlpha && config.useV3AlphaEnhancement);
   const useV10 = Boolean(config.useV10Alpha && useV4);
@@ -4970,25 +4971,28 @@ function runCoreSimulation(
     (v6p.satDomRepl > 0 || v6p.satBondCarve > 0 || v6p.satDirectShare > 0);
   // Decoupled strictly causal Core V6 sub-book: computes base signal snapshots using ONLY bars [0..t-1]
   // of Core V6's own state so satellite stock allocations never distort Core V6's ETF circuit breaker.
-  const coreBookSim: CoreBookSnapCarrier | null = satEnabled
-    ? (() => {
-        const sub = runCoreSimulationPass(
-          dataset,
-          config,
-          false,
-          resolvedStockDataset,
-          { ...v6p, satDomRepl: 0, satBondCarve: 0, satDirectShare: 0 },
-          2,
-          null,
-          false
-        );
-        return {
-          capturedSnaps: sub.capturedSnaps,
-          capturedCb: sub.capturedCb,
-          nextDaySnapshot: sub.nextDaySnapshot,
-        };
-      })()
-    : null;
+  const coreBookSim: CoreBookSnapCarrier | null =
+    precomputedCoreBook !== undefined
+      ? precomputedCoreBook
+      : satEnabled
+        ? (() => {
+            const sub = runCoreSimulationPass(
+              dataset,
+              config,
+              false,
+              resolvedStockDataset,
+              { ...v6p, satDomRepl: 0, satBondCarve: 0, satDirectShare: 0 },
+              2,
+              null,
+              false
+            );
+            return {
+              capturedSnaps: sub.capturedSnaps,
+              capturedCb: sub.capturedCb,
+              nextDaySnapshot: sub.nextDaySnapshot,
+            };
+          })()
+        : null;
   return runCoreSimulationPass(
     dataset,
     config,
@@ -7520,6 +7524,500 @@ export function quantizeMergedTargetBasket(params: {
   };
 }
 
+export const V10_ENSEMBLE_STK_MIN_HOLD_BARS = 2;
+
+export interface MergedSingleAccountTradeEvent {
+  barIdx: number;
+  date: string;
+  id: string;
+  side: 'BUY' | 'ADD' | 'REDUCE' | 'SELL';
+  shares: number;
+  execPx: number;
+  amountRmb: number;
+  feeRmb: number;
+  stampDutyRmb: number;
+  prevW: number;
+  targetW: number;
+  entryDate: string;
+  entryBarIdx: number;
+  avgCost: number;
+  realizedPnlRmb: number | null;
+  realizedPnlPct: number | null;
+  openEq: number;
+  sellDelayed: boolean;
+}
+
+export interface MergedSingleAccountOptions {
+  dates: string[];
+  targetWeightsByBar: Array<Record<string, number>>;
+  principalRmb: number;
+  principalMode: 'compounded' | 'fixed';
+  maxHoldings?: number;
+  minWeight?: number;
+  lotSize?: number;
+  stkMinHoldBars?: number;
+  stkDriftBand?: number;
+  etfDriftBand?: number;
+  stkMinTradeRmb?: number;
+  etfMinTradeRmb?: number;
+  slippageRate?: number;
+  stockCommRate?: number;
+  stockMinCommRmb?: number;
+  stockStampDutyRate?: number;
+  etfCommRate?: number;
+  etfMinCommRmb?: number;
+  isStockId: (id: string) => boolean;
+  isHedgeId?: (id: string) => boolean;
+  isTradable: (id: string, i: number) => boolean;
+  getOpenPx: (id: string, i: number) => number;
+  getClosePx: (id: string, i: number) => number;
+  getBuyFillPx?: (id: string, i: number) => number;
+  getSellFillPx?: (id: string, i: number) => number;
+  isBuyBlocked?: (id: string, i: number) => boolean;
+  isSellBlocked?: (id: string, i: number) => boolean;
+  isSellDelayed?: (id: string, i: number) => boolean;
+  onTrade?: (ev: MergedSingleAccountTradeEvent) => void;
+}
+
+export interface MergedSingleAccountResult {
+  nav: number[];
+  dailyRet: number[];
+  drawdown: number[];
+  equityExposure: number[];
+  hedgeExposure: number[];
+  dailyTurnover: number[];
+  dailyCost: number[];
+  activeWeightsByBar: Array<Record<string, number>>;
+  finalCash: number;
+  finalCashWeight: number;
+  heldShares: Record<string, number>;
+  avgCost: Record<string, number>;
+  entryDate: Record<string, string>;
+  entryBarIdx: Record<string, number>;
+  holdSkips: number;
+  avgTurnover: number;
+  totalCostPct: number;
+  lastDayAssetMeta: Record<
+    string,
+    {
+      wEff: number;
+      rEff: number;
+      contrib: number;
+      boughtTodayAtOpen: boolean;
+      intradayLocked: boolean;
+    }
+  >;
+  lastClosedTodayContrib: number;
+}
+
+/**
+ * Pure, strictly causal single-account real-lot execution simulator.
+ * - Executes T-1 target weights at bar i open (or optional TWAP fill) using real lot sizes.
+ * - Strictly sell-first, buy-second with ZERO leverage including fees & stamp duty.
+ * - Enforces stkMinHoldBars on ALL stock SELL and REDUCE actions (ETFs unrestricted).
+ */
+export function simulateMergedSingleAccount(
+  opts: MergedSingleAccountOptions
+): MergedSingleAccountResult {
+  const {
+    dates,
+    targetWeightsByBar,
+    principalMode,
+    maxHoldings = 10,
+    minWeight = 0.005,
+    lotSize = 100,
+    stkMinHoldBars = 0,
+    stkDriftBand = 0.03,
+    etfDriftBand = 0.03,
+    stkMinTradeRmb = 3500,
+    etfMinTradeRmb = 0,
+    slippageRate = 0,
+    stockCommRate = 0.00025,
+    stockMinCommRmb = 5,
+    stockStampDutyRate = 0.0005,
+    etfCommRate = 0.0001,
+    etfMinCommRmb = 0.1,
+    isStockId,
+    isHedgeId,
+    isTradable,
+    getOpenPx,
+    getClosePx,
+    getBuyFillPx,
+    getSellFillPx,
+    isBuyBlocked,
+    isSellBlocked,
+    isSellDelayed,
+    onTrade,
+  } = opts;
+
+  const n = dates.length;
+  const principal = Math.max(10_000, opts.principalRmb);
+  const calcFee = (id: string, amt: number, isSell: boolean): { comm: number; stamp: number; total: number } => {
+    if (isStockId(id)) {
+      const comm = Math.max(stockMinCommRmb, amt * stockCommRate);
+      const stamp = isSell ? amt * stockStampDutyRate : 0;
+      return { comm, stamp, total: comm + stamp };
+    }
+    const comm = Math.max(etfMinCommRmb, amt * etfCommRate);
+    return { comm, stamp: 0, total: comm };
+  };
+
+  let cash = principal;
+  const heldShares: Record<string, number> = {};
+  const avgCost: Record<string, number> = {};
+  const entryDate: Record<string, string> = {};
+  const entryBarIdx: Record<string, number> = {};
+
+  const nav = new Array<number>(n).fill(1);
+  const dailyRet = new Array<number>(n).fill(0);
+  const drawdown = new Array<number>(n).fill(0);
+  const equityExposure = new Array<number>(n).fill(0);
+  const hedgeExposure = new Array<number>(n).fill(1);
+  const dailyTurnover = new Array<number>(n).fill(0);
+  const dailyCost = new Array<number>(n).fill(0);
+  const activeWeightsByBar: Array<Record<string, number>> = new Array(n);
+  activeWeightsByBar[0] = {};
+
+  let peakNav = 1;
+  let holdSkips = 0;
+  let turnoverSum = 0;
+  let totalCostPct = 0;
+  let lastCashWeight = 1;
+  let lastDayAssetMeta: MergedSingleAccountResult['lastDayAssetMeta'] = {};
+  let lastClosedTodayContrib = 0;
+
+  for (let i = 1; i < n; i++) {
+    const barDate = dates[i];
+    const isLastBar = i === n - 1;
+    const prevHeldSnapshot: Record<string, { qty: number; prevClose: number }> = {};
+    let openMv = 0;
+    let prevCloseEq = principalMode === 'compounded' ? cash : 0;
+
+    for (const [id, qty] of Object.entries(heldShares)) {
+      if (qty < lotSize) continue;
+      const op = getOpenPx(id, i);
+      const pc = getClosePx(id, i - 1);
+      if (op > 0) openMv += qty * op;
+      if (isLastBar) {
+        prevHeldSnapshot[id] = { qty, prevClose: pc > 0 ? pc : op };
+      }
+      if (principalMode === 'compounded' && pc > 0) {
+        prevCloseEq += qty * pc;
+      }
+    }
+
+    const openEq = principalMode === 'compounded' ? cash + openMv : principal;
+    if (!(openEq > 0)) {
+      nav[i] = nav[i - 1];
+      drawdown[i] = drawdown[i - 1];
+      activeWeightsByBar[i] = { ...activeWeightsByBar[i - 1] };
+      hedgeExposure[i] = hedgeExposure[i - 1];
+      continue;
+    }
+
+    const q = quantizeMergedTargetBasket({
+      targetWeights: targetWeightsByBar[i] ?? {},
+      principalRmb: openEq,
+      priceById: (id) => getOpenPx(id, i),
+      maxHoldings,
+      minWeight,
+      lotSize,
+    });
+
+    const allIds = Array.from(
+      new Set<string>([...Object.keys(heldShares), ...Object.keys(q.shares)])
+    );
+    const pendingSells: Array<{
+      id: string;
+      prevQty: number;
+      targetQty: number;
+      px: number;
+      prevW: number;
+      targetW: number;
+      isFullExit: boolean;
+    }> = [];
+    const pendingBuys: Array<{
+      id: string;
+      prevQty: number;
+      targetQty: number;
+      px: number;
+      prevW: number;
+      targetW: number;
+      isFullEntry: boolean;
+    }> = [];
+
+    for (const id of allIds) {
+      const prevQty = heldShares[id] ?? 0;
+      const targetQty = q.shares[id] ?? 0;
+      if (prevQty === targetQty) continue;
+      if (!isTradable(id, i)) continue;
+      const px = getOpenPx(id, i);
+      if (!(px > 0)) continue;
+      const isStk = isStockId(id);
+      const prevW = (prevQty * px) / openEq;
+      const targetW = q.weights[id] ?? 0;
+      const isFullEntry = prevQty < lotSize && targetQty >= lotSize;
+      const isFullExit = prevQty >= lotSize && targetQty < lotSize;
+
+      if (!isFullEntry && !isFullExit) {
+        const db = isStk ? stkDriftBand : etfDriftBand;
+        if (Math.abs(targetW - prevW) < db) continue;
+        const minAmt = isStk ? stkMinTradeRmb : etfMinTradeRmb;
+        if (minAmt > 0 && Math.abs(targetQty - prevQty) * px < minAmt) continue;
+      }
+
+      if (targetQty < prevQty) {
+        if (isSellBlocked?.(id, i)) continue;
+        // Domestic T+1 hard lock; for stocks also enforce stkMinHoldBars across ALL sells & trims
+        const entIdx = entryBarIdx[id];
+        if (isStk && stkMinHoldBars > 0 && entIdx !== undefined && i - entIdx < stkMinHoldBars) {
+          holdSkips++;
+          continue;
+        }
+        pendingSells.push({ id, prevQty, targetQty, px, prevW, targetW, isFullExit });
+      } else {
+        if (isBuyBlocked?.(id, i)) continue;
+        pendingBuys.push({ id, prevQty, targetQty, px, prevW, targetW, isFullEntry });
+      }
+    }
+
+    let sellAmtSum = 0;
+    let buyAmtSum = 0;
+    let feeSum = 0;
+    let closedTodayContrib = 0;
+    let availCash =
+      principalMode === 'compounded' ? cash : Math.max(0, principal - openMv);
+    const boughtTodayMap: Record<string, { qty: number; fillPx: number }> = {};
+
+    // Pass 1: Sells first (release net proceeds after commission + stamp duty)
+    for (const s of pendingSells) {
+      const sellLots = Math.floor((s.prevQty - s.targetQty) / lotSize);
+      if (sellLots < 1) continue;
+      const absQty = sellLots * lotSize;
+      const baseFillPx = getSellFillPx?.(s.id, i) ?? s.px;
+      const fillPx = (baseFillPx > 0 ? baseFillPx : s.px) * (1 - slippageRate);
+      if (!(fillPx > 0)) continue;
+
+      const amt = absQty * fillPx;
+      const feeObj = calcFee(s.id, amt, true);
+      const netProceeds = Math.max(0, amt - feeObj.total);
+      availCash += netProceeds;
+      sellAmtSum += amt;
+      feeSum += feeObj.total;
+
+      const costBasis = avgCost[s.id] ?? fillPx;
+      const entDate = entryDate[s.id] ?? barDate;
+      const entIdx = entryBarIdx[s.id] ?? i;
+      const pnlRmb = Math.round((fillPx - costBasis) * absQty - feeObj.total);
+      const pnlPct = costBasis > 0 ? Number((((fillPx - costBasis) / costBasis) * 100).toFixed(2)) : 0;
+
+      if (isLastBar) {
+        const pc = prevHeldSnapshot[s.id]?.prevClose ?? s.px;
+        if (pc > 0) {
+          closedTodayContrib += (absQty * (fillPx - pc) - feeObj.total) / Math.max(1, prevCloseEq || openEq);
+        }
+      }
+
+      const rem = s.prevQty - absQty;
+      const actualFullExit = rem < lotSize;
+      if (actualFullExit) {
+        delete heldShares[s.id];
+        delete avgCost[s.id];
+        delete entryDate[s.id];
+        delete entryBarIdx[s.id];
+      } else {
+        heldShares[s.id] = rem;
+      }
+
+      onTrade?.({
+        barIdx: i,
+        date: barDate,
+        id: s.id,
+        side: actualFullExit ? 'SELL' : 'REDUCE',
+        shares: absQty,
+        execPx: fillPx,
+        amountRmb: Math.round(amt),
+        feeRmb: Number(feeObj.total.toFixed(2)),
+        stampDutyRmb: Number(feeObj.stamp.toFixed(2)),
+        prevW: s.prevW,
+        targetW: actualFullExit ? 0 : (rem * s.px) / openEq,
+        entryDate: entDate,
+        entryBarIdx: entIdx,
+        avgCost: costBasis,
+        realizedPnlRmb: pnlRmb,
+        realizedPnlPct: pnlPct,
+        openEq,
+        sellDelayed: Boolean(isSellDelayed?.(s.id, i)),
+      });
+    }
+
+    // Pass 2: Buys second (strictly zero leverage including buy commission)
+    pendingBuys.sort((a, b) => b.targetW - a.targetW || a.id.localeCompare(b.id));
+    let heldCount = Object.keys(heldShares).length;
+
+    for (const b of pendingBuys) {
+      if (b.isFullEntry && heldCount >= maxHoldings) continue;
+      const wantLots = Math.floor((b.targetQty - b.prevQty) / lotSize);
+      if (wantLots < 1) continue;
+
+      const baseFillPx = getBuyFillPx?.(b.id, i) ?? b.px;
+      const fillPx = (baseFillPx > 0 ? baseFillPx : b.px) * (1 + slippageRate);
+      if (!(fillPx > 0)) continue;
+
+      const lotCost = fillPx * lotSize;
+      let addLots = Math.min(wantLots, Math.floor(availCash / lotCost));
+      while (addLots >= 1) {
+        const testAmt = addLots * lotSize * fillPx;
+        const { total: testFee } = calcFee(b.id, testAmt, false);
+        if (testAmt + testFee <= availCash + 1e-6) break;
+        addLots--;
+      }
+      if (addLots < 1) continue;
+
+      const absQty = addLots * lotSize;
+      const amt = absQty * fillPx;
+      const feeObj = calcFee(b.id, amt, false);
+      availCash = Math.max(0, availCash - amt - feeObj.total);
+      buyAmtSum += amt;
+      feeSum += feeObj.total;
+
+      const prevCost = avgCost[b.id] ?? fillPx;
+      const nextQty = b.prevQty + absQty;
+      const nextAvgCost =
+        b.prevQty >= lotSize ? (b.prevQty * prevCost + absQty * fillPx) / nextQty : fillPx;
+      avgCost[b.id] = nextAvgCost;
+      if (b.isFullEntry) {
+        entryDate[b.id] = barDate;
+        entryBarIdx[b.id] = i;
+        heldCount++;
+      }
+      heldShares[b.id] = nextQty;
+      boughtTodayMap[b.id] = { qty: absQty, fillPx };
+
+      onTrade?.({
+        barIdx: i,
+        date: barDate,
+        id: b.id,
+        side: b.isFullEntry ? 'BUY' : 'ADD',
+        shares: absQty,
+        execPx: fillPx,
+        amountRmb: Math.round(amt),
+        feeRmb: Number(feeObj.total.toFixed(2)),
+        stampDutyRmb: 0,
+        prevW: b.prevW,
+        targetW: (nextQty * fillPx) / openEq,
+        entryDate: entryDate[b.id] ?? barDate,
+        entryBarIdx: entryBarIdx[b.id] ?? i,
+        avgCost: nextAvgCost,
+        realizedPnlRmb: null,
+        realizedPnlPct: null,
+        openEq,
+        sellDelayed: false,
+      });
+    }
+
+    if (principalMode === 'compounded') {
+      cash = availCash;
+    }
+
+    // End-of-day mark-to-market accounting
+    let closeMv = 0;
+    let eqMv = 0;
+    let hedgeMv = 0;
+    const weights: Record<string, number> = {};
+    for (const [id, qty] of Object.entries(heldShares)) {
+      if (qty < lotSize) continue;
+      const cp = getClosePx(id, i);
+      if (cp > 0) {
+        const mv = qty * cp;
+        closeMv += mv;
+        if (isHedgeId?.(id)) hedgeMv += mv;
+        else eqMv += mv;
+      }
+    }
+    const closeEq =
+      principalMode === 'compounded' ? cash + closeMv : Math.max(closeMv, principal);
+    const denom = Math.max(1, closeEq);
+    for (const [id, qty] of Object.entries(heldShares)) {
+      if (qty < lotSize) continue;
+      const cp = getClosePx(id, i);
+      if (cp > 0) weights[id] = (qty * cp) / denom;
+    }
+
+    const barCashW =
+      principalMode === 'compounded'
+        ? Math.max(0, cash / denom)
+        : Math.max(0, (principal - closeMv) / principal);
+    activeWeightsByBar[i] = weights;
+    equityExposure[i] = eqMv / denom;
+    hedgeExposure[i] = (hedgeMv / denom) + barCashW;
+    dailyTurnover[i] = (sellAmtSum + buyAmtSum) / (2 * openEq);
+    dailyCost[i] = feeSum / openEq;
+    turnoverSum += dailyTurnover[i];
+    totalCostPct += dailyCost[i];
+    lastCashWeight = barCashW;
+
+    if (principalMode === 'compounded') {
+      nav[i] = closeEq / principal;
+      dailyRet[i] = nav[i - 1] > 0 ? nav[i] / nav[i - 1] - 1 : 0;
+      if (nav[i] > peakNav) peakNav = nav[i];
+      drawdown[i] = peakNav > 0 ? nav[i] / peakNav - 1 : 0;
+    } else {
+      nav[i] = nav[i - 1];
+      dailyRet[i] = 0;
+      drawdown[i] = 0;
+    }
+
+    if (isLastBar) {
+      lastClosedTodayContrib = closedTodayContrib;
+      const metaOut: MergedSingleAccountResult['lastDayAssetMeta'] = {};
+      for (const [id, qty] of Object.entries(heldShares)) {
+        if (qty < lotSize) continue;
+        const cp = getClosePx(id, i);
+        const pc = prevHeldSnapshot[id]?.prevClose ?? getClosePx(id, i - 1);
+        const bought = boughtTodayMap[id];
+        const wEff = weights[id] ?? 0;
+        let rEff = 0;
+        if (bought && bought.fillPx > 0 && bought.qty === qty) {
+          rEff = cp / bought.fillPx - 1;
+        } else if (pc > 0 && cp > 0) {
+          rEff = cp / pc - 1;
+        }
+        metaOut[id] = {
+          wEff,
+          rEff,
+          contrib: wEff * rEff,
+          boughtTodayAtOpen: Boolean(bought && bought.qty === qty),
+          intradayLocked: false,
+        };
+      }
+      lastDayAssetMeta = metaOut;
+    }
+  }
+
+  return {
+    nav,
+    dailyRet,
+    drawdown,
+    equityExposure,
+    hedgeExposure,
+    dailyTurnover,
+    dailyCost,
+    activeWeightsByBar,
+    finalCash: cash,
+    finalCashWeight: lastCashWeight,
+    heldShares,
+    avgCost,
+    entryDate,
+    entryBarIdx,
+    holdSkips,
+    avgTurnover: n > 1 ? turnoverSum / (n - 1) : 0,
+    totalCostPct,
+    lastDayAssetMeta,
+    lastClosedTodayContrib,
+  };
+}
+
 function buildBlendedV10Ult8Sim(
   dataset: RealMarketDataset,
   config: BacktestConfig,
@@ -7528,25 +8026,72 @@ function buildBlendedV10Ult8Sim(
 ) {
   const k = V10_ULT8_SLEEVES.length;
   const sleeveCfg: BacktestConfig = { ...config, v10Profile: 'growth' };
-  // Round-14 winner (SA_sq_zlag_h10_b02, #1 dual-universe minCal=2.66 vs 2.44):
-  // Run the 8 sleeves in continuous weight space (strictLotExecMode: 0) and quantize
-  // ONCE at the single merged ¥100k account boundary to eliminate double-quantization.
+  // Round-14/21 architecture: run the 8 sleeves in continuous weight space (strictLotExecMode: 0)
+  // and execute ONCE at the real single-account boundary (¥100k compounding, 100-share lots,
+  // <=10 holdings, zero leverage incl. fees, T-1->T open/TWAP fill, stkMinHoldBars = 2).
+  // Compute the identical Core V6 sub-book ONCE and share across all 8 sleeves
+  // (all 8 V10_ULT8_SLEEVES differ solely in satellite stock scoring/budget params).
+  const resolvedStockForCore =
+    customStockDataset !== undefined ? customStockDataset : getRealStockDataset();
+  const baseTuning0 = resolveEffectiveV6Tuning(
+    sleeveCfg,
+    false,
+    false,
+    true,
+    { ...V10_ULT8_SLEEVES[0].tuning, strictLotExecMode: 0 }
+  );
+  const sharedCoreRaw = resolvedStockForCore
+    ? runCoreSimulationPass(
+        dataset,
+        sleeveCfg,
+        false,
+        resolvedStockForCore,
+        { ...baseTuning0, satDomRepl: 0, satBondCarve: 0, satDirectShare: 0 },
+        2,
+        null,
+        false
+      )
+    : null;
+  const cloneCoreCarrier = (): CoreBookSnapCarrier | null =>
+    sharedCoreRaw
+      ? {
+          capturedSnaps: sharedCoreRaw.capturedSnaps
+            ? new Map(sharedCoreRaw.capturedSnaps)
+            : undefined,
+          capturedCb: sharedCoreRaw.capturedCb
+            ? new Map(sharedCoreRaw.capturedCb)
+            : undefined,
+          nextDaySnapshot: sharedCoreRaw.nextDaySnapshot,
+        }
+      : null;
+
   const primarySim = runCoreSimulation(
     dataset,
     sleeveCfg,
     captureDetails,
     customStockDataset,
-    { ...V10_ULT8_SLEEVES[0].tuning, strictLotExecMode: 0 }
+    { ...V10_ULT8_SLEEVES[0].tuning, strictLotExecMode: 0 },
+    0,
+    true,
+    cloneCoreCarrier()
   );
   const n = primarySim.series.length;
   if (n < 2) return primarySim;
 
   const navs: number[][] = [primarySim.series.map((p) => p.strategyNav)];
-  const eqExps: number[][] = [primarySim.series.map((p) => p.equityExposure)];
-  const weightMaps: Array<Array<Record<string, number>>> = captureDetails
-    ? [primarySim.series.map((p) => p.activeWeights)]
+  const dailyTargetsList: Array<Record<string, Record<string, number>> | undefined> = [
+    primarySim.dailyTargetsByDate,
+  ];
+  const fallbackWeightMaps: Array<Array<Record<string, number>>> = [
+    primarySim.series.map((p) => p.activeWeights),
+  ];
+  const nextDayTargetsBySleeve: Array<Record<string, number>> = captureDetails
+    ? [
+        primarySim.nextDaySnapshot?.targetWeights ??
+          primarySim.series[n - 1]?.activeWeights ??
+          {},
+      ]
     : [];
-  const sleeveSims = captureDetails ? [primarySim] : [];
 
   for (let sIdx = 1; sIdx < k; sIdx++) {
     const sub = runCoreSimulation(
@@ -7554,44 +8099,56 @@ function buildBlendedV10Ult8Sim(
       sleeveCfg,
       false,
       customStockDataset,
-      { ...V10_ULT8_SLEEVES[sIdx].tuning, strictLotExecMode: 0 }
+      { ...V10_ULT8_SLEEVES[sIdx].tuning, strictLotExecMode: 0 },
+      0,
+      true,
+      cloneCoreCarrier()
     );
     const sn = Math.min(n, sub.series.length);
     const nv = new Array<number>(n);
-    const ex = new Array<number>(n);
     for (let i = 0; i < n; i++) {
-      const pt = sub.series[Math.min(i, sn - 1)];
-      nv[i] = pt.strategyNav;
-      ex[i] = pt.equityExposure;
+      nv[i] = sub.series[Math.min(i, sn - 1)].strategyNav;
     }
     navs.push(nv);
-    eqExps.push(ex);
+    dailyTargetsList.push(sub.dailyTargetsByDate);
+    fallbackWeightMaps.push(
+      Array.from({ length: n }, (_, i) => sub.series[Math.min(i, sn - 1)].activeWeights)
+    );
     if (captureDetails) {
-      weightMaps.push(
-        Array.from({ length: n }, (_, i) => sub.series[Math.min(i, sn - 1)].activeWeights)
+      nextDayTargetsBySleeve.push(
+        sub.nextDaySnapshot?.targetWeights ??
+          sub.series[Math.min(n - 1, sn - 1)]?.activeWeights ??
+          {}
       );
-      sleeveSims.push(sub);
     }
   }
 
   // Strictly causal monthly-rebalanced 120-day inverse-volatility sleeve combiner (ENS_ult8_iv120)
   const dates = primarySim.series.map((p) => p.date);
-  const { combinedNav, sleeveWeightsByBar } = computeCausalInvVolSleeveWeights(
-    navs,
-    dates,
-    120
-  );
+  const { sleeveWeightsByBar } = computeCausalInvVolSleeveWeights(navs, dates, 120);
 
-  const baseNav0 = primarySim.series[0].strategyNav || 1;
-  const dailyRets: number[] = [];
-  let peak = combinedNav[0];
-  let maxDrawdown = 0;
-  let wins = 0;
-  let grossWin = 0;
-  let grossLoss = 0;
-  const negSqList: number[] = [];
+  const dateToIdx = new Map<string, number>();
+  for (let t = 0; t < dataset.dates.length; t++) dateToIdx.set(dataset.dates[t], t);
+  const barIndices = dates.map((d, i) => dateToIdx.get(d) ?? Math.min(primarySim.endIdx, i));
 
-  const priceAtBar = (id: string, barIdx: number): number => {
+  // Strictly causal merged T-1 target weights for execution on bar i open
+  const targetWeightsByBar: Array<Record<string, number>> = new Array(n);
+  targetWeightsByBar[0] = {};
+  for (let i = 1; i < n; i++) {
+    const barDate = dates[i];
+    const wVec = sleeveWeightsByBar[i - 1];
+    const rawMerged: Record<string, number> = {};
+    for (let j = 0; j < k; j++) {
+      const wm = dailyTargetsList[j]?.[barDate] ?? fallbackWeightMaps[j][i - 1];
+      const sw = wVec[j];
+      for (const id of Object.keys(wm)) {
+        rawMerged[id] = (rawMerged[id] || 0) + wm[id] * sw;
+      }
+    }
+    targetWeightsByBar[i] = rawMerged;
+  }
+
+  const getLastClose = (id: string, barIdx: number): number => {
     const etfMeta = primarySim.etfMetaById.get(id);
     if (etfMeta) {
       const mat = dataset.adjCloseMat[etfMeta.idx];
@@ -7611,14 +8168,150 @@ function buildBlendedV10Ult8Sim(
     return 0;
   };
 
-  // Single-account real-lot state tracker (active only when captureDetails = true)
+  const getOpenPx = (id: string, i: number): number => {
+    const barIdx = barIndices[i];
+    const etfMeta = primarySim.etfMetaById.get(id);
+    if (etfMeta) {
+      const op = dataset.openMat[etfMeta.idx][barIdx];
+      return op > 0 ? op : getLastClose(id, barIdx - 1);
+    }
+    const stkMeta = primarySim.stockMetaById?.get(id);
+    if (stkMeta && primarySim.stockDataset) {
+      const op = primarySim.stockDataset.openMat[stkMeta.idx][barIdx];
+      return op > 0 ? op : getLastClose(id, barIdx - 1);
+    }
+    return 0;
+  };
+
+  const getClosePx = (id: string, i: number): number => {
+    const barIdx = barIndices[i];
+    const etfMeta = primarySim.etfMetaById.get(id);
+    if (etfMeta) {
+      const cl = dataset.adjCloseMat[etfMeta.idx][barIdx];
+      return cl > 0 ? cl : getLastClose(id, barIdx - 1);
+    }
+    const stkMeta = primarySim.stockMetaById?.get(id);
+    if (stkMeta && primarySim.stockDataset) {
+      const cl = primarySim.stockDataset.adjCloseMat[stkMeta.idx][barIdx];
+      return cl > 0 ? cl : getLastClose(id, barIdx - 1);
+    }
+    return 0;
+  };
+
+  const isStockId = (id: string): boolean => Boolean(primarySim.stockMetaById?.has(id));
+  const isHedgeId = (id: string): boolean => Boolean(primarySim.etfMetaById.get(id)?.isHedge);
+  const isTradable = (id: string, i: number): boolean => {
+    const barIdx = barIndices[i];
+    const etfMeta = primarySim.etfMetaById.get(id);
+    if (etfMeta) {
+      return dataset.amtWanMat[etfMeta.idx][barIdx] > 0 && dataset.openMat[etfMeta.idx][barIdx] > 0;
+    }
+    const stkMeta = primarySim.stockMetaById?.get(id);
+    if (stkMeta && primarySim.stockDataset) {
+      return (
+        primarySim.stockDataset.amtWanMat[stkMeta.idx][barIdx] > 0 &&
+        primarySim.stockDataset.openMat[stkMeta.idx][barIdx] > 0
+      );
+    }
+    return false;
+  };
+
+  const minDs = config.useMinuteExec ? getRealMinuteDataset() : null;
+  const getLimitPct = (id: string): number => {
+    const stkMeta = primarySim.stockMetaById?.get(id);
+    if (stkMeta) return stkMeta.board === 'MAIN' ? 0.095 : 0.195;
+    const etfMeta = primarySim.etfMetaById.get(id);
+    return etfMeta && /科创|创业|双创|北证/.test(etfMeta.name) ? 0.195 : 0.095;
+  };
+  const getMinBarFor = (id: string, i: number): Int16Array | null => {
+    if (!minDs) return null;
+    const etfMeta = primarySim.etfMetaById.get(id);
+    const stkMeta = !etfMeta ? primarySim.stockMetaById?.get(id) : undefined;
+    if (!etfMeta && !stkMeta) return null;
+    const sinaSym = codeToSinaSym(stkMeta ? stkMeta.id : etfMeta!.id);
+    return getRealMinuteBar(minDs, sinaSym, dates[i]);
+  };
+  const getBuyFillPx = (id: string, i: number): number => {
+    const op = getOpenPx(id, i);
+    const mb = getMinBarFor(id, i);
+    if (op > 0 && mb) return op * (1 + mb[MIN_IDX_EARLY935] / 10000);
+    return op;
+  };
+  const getSellFillPx = (id: string, i: number): number => {
+    const op = getOpenPx(id, i);
+    const mb = getMinBarFor(id, i);
+    if (op > 0 && mb) {
+      const locks = mb[MIN_IDX_LOCK_FLAGS];
+      if (locks & LOCK_MORNING_DOWN) return op * (1 + mb[MIN_IDX_FIRST_SELLABLE] / 10000);
+      return op * (1 + mb[MIN_IDX_EARLY935] / 10000);
+    }
+    return op;
+  };
+  const isBuyBlocked = (id: string, i: number): boolean => {
+    const barIdx = barIndices[i];
+    const pc = getLastClose(id, barIdx - 1);
+    const op = getOpenPx(id, i);
+    const lim = getLimitPct(id);
+    if (pc > 0 && op > 0 && op / pc - 1 >= lim) return true;
+    const mb = getMinBarFor(id, i);
+    if (mb) {
+      if (mb[MIN_IDX_LOCK_FLAGS] & LOCK_MORNING_UP) return true;
+      const buyPx = op * (1 + mb[MIN_IDX_EARLY935] / 10000);
+      if (pc > 0 && buyPx / pc - 1 >= lim) return true;
+    }
+    return false;
+  };
+  const isSellBlocked = (id: string, i: number): boolean => {
+    const barIdx = barIndices[i];
+    const pc = getLastClose(id, barIdx - 1);
+    const op = getOpenPx(id, i);
+    const lim = getLimitPct(id);
+    if (pc > 0 && op > 0 && op / pc - 1 <= -lim) return true;
+    const mb = getMinBarFor(id, i);
+    if (mb && (mb[MIN_IDX_LOCK_FLAGS] & LOCK_SEALED_DOWN_ALL_DAY)) return true;
+    return false;
+  };
+  const isSellDelayed = (id: string, i: number): boolean => {
+    const mb = getMinBarFor(id, i);
+    return Boolean(mb && (mb[MIN_IDX_LOCK_FLAGS] & LOCK_MORNING_DOWN));
+  };
+
   const principalRmb = Math.max(10_000, config.initialCapital);
-  const simLotHeldShares: Record<string, number> = {};
-  const simLotAvgCost: Record<string, number> = {};
-  const simLotEntryDate: Record<string, string> = {};
-  const simLotEntryBarIdx: Record<string, number> = {};
-  let prevLotWeights: Record<string, number> = {};
-  let lastMergedCashWeight = 0;
+  const slippageRate = config.useMinuteExec ? 0 : Math.max(0, config.slippageRate ?? 0);
+
+  // 1) TRUE compounding single-account ledger drives the official equity curve & performance metrics
+  const compoundedAcct = simulateMergedSingleAccount({
+    dates,
+    targetWeightsByBar,
+    principalRmb,
+    principalMode: 'compounded',
+    maxHoldings: 10,
+    minWeight: 0.005,
+    lotSize: 100,
+    stkMinHoldBars: V10_ENSEMBLE_STK_MIN_HOLD_BARS,
+    stkDriftBand: 0.03,
+    etfDriftBand: 0.03,
+    stkMinTradeRmb: 3500,
+    etfMinTradeRmb: 0,
+    slippageRate,
+    stockCommRate: 0.00025,
+    stockMinCommRmb: 5,
+    stockStampDutyRate: V4_STOCK_STAMP_DUTY,
+    etfCommRate: 0.0001,
+    etfMinCommRmb: 0.1,
+    isStockId,
+    isHedgeId,
+    isTradable,
+    getOpenPx,
+    getClosePx,
+    getBuyFillPx: config.useMinuteExec ? getBuyFillPx : undefined,
+    getSellFillPx: config.useMinuteExec ? getSellFillPx : undefined,
+    isBuyBlocked,
+    isSellBlocked,
+    isSellDelayed: config.useMinuteExec ? isSellDelayed : undefined,
+  });
+
+  // 2) Live fixed-principal ¥100k ledger produces executable 100-share-lot positions, next-day orders, and trade ledger
   const mergedTrades: TradeRecord[] = [];
   let nextTradeId = 1;
   let mBuyCount = 0;
@@ -7628,248 +8321,127 @@ function buildBlendedV10Ult8Sim(
   let mWinPnlSum = 0;
   let mLossPnlSum = 0;
   let mTotalHoldDays = 0;
+  let mTotalFeesRmb = 0;
+  let mTotalRealizedPnlRmb = 0;
+  let mTZeroTradeCount = 0;
 
-  const dateToIdx = new Map<string, number>();
-  for (let t = 0; t < dataset.dates.length; t++) dateToIdx.set(dataset.dates[t], t);
-
-  const blendedSeries: EquityPoint[] = primarySim.series.map((pt, i) => {
-    const curNav = combinedNav[i] * baseNav0;
-    if (combinedNav[i] > peak) peak = combinedNav[i];
-    const dd = peak > 0 ? (peak - combinedNav[i]) / peak : 0;
-    if (dd > maxDrawdown) maxDrawdown = dd;
-    const ret = i > 0 && combinedNav[i - 1] > 0 ? combinedNav[i] / combinedNav[i - 1] - 1 : 0;
-    if (i > 0) {
-      dailyRets.push(ret);
-      if (ret > 0) {
-        wins++;
-        grossWin += ret;
-      } else if (ret < 0) {
-        grossLoss += -ret;
-        negSqList.push(ret * ret);
-      }
-    }
-
-    const wVec = sleeveWeightsByBar[i];
-    let avgExp = 0;
-    for (let j = 0; j < k; j++) avgExp += wVec[j] * eqExps[j][i];
-
-    let activeWeights = pt.activeWeights;
-    if (captureDetails) {
-      const barIdx = dateToIdx.get(pt.date) ?? Math.min(primarySim.endIdx, i);
-      const rawMerged: Record<string, number> = {};
-      for (let j = 0; j < k; j++) {
-        const wm = weightMaps[j][i];
-        const sw = wVec[j];
-        for (const id of Object.keys(wm)) {
-          rawMerged[id] = (rawMerged[id] || 0) + wm[id] * sw;
-        }
-      }
-      const q = quantizeMergedTargetBasket({
-        targetWeights: rawMerged,
+  const liveAcct = captureDetails
+    ? simulateMergedSingleAccount({
+        dates,
+        targetWeightsByBar,
         principalRmb,
-        priceById: (id) => priceAtBar(id, barIdx),
+        principalMode: 'fixed',
         maxHoldings: 10,
         minWeight: 0.005,
         lotSize: 100,
-      });
-      // Reconcile single-account 100-share lots strictly sell-first, buy-second (zero leverage)
-      const allIds = Array.from(
-        new Set<string>([
-          ...Object.keys(simLotHeldShares),
-          ...Object.keys(q.shares),
-        ])
-      );
-      const pendingSells: Array<{ id: string; prevQty: number; nextQty: number; prevW: number; nextW: number; px: number; isFullExit: boolean }> = [];
-      const pendingBuys: Array<{ id: string; prevQty: number; nextQty: number; prevW: number; nextW: number; px: number; isFullEntry: boolean }> = [];
+        stkMinHoldBars: V10_ENSEMBLE_STK_MIN_HOLD_BARS,
+        stkDriftBand: 0.03,
+        etfDriftBand: 0.03,
+        stkMinTradeRmb: 3500,
+        etfMinTradeRmb: 0,
+        slippageRate,
+        stockCommRate: 0.00025,
+        stockMinCommRmb: 5,
+        stockStampDutyRate: V4_STOCK_STAMP_DUTY,
+        etfCommRate: 0.0001,
+        etfMinCommRmb: 0.1,
+        isStockId,
+        isHedgeId,
+        isTradable,
+        getOpenPx,
+        getClosePx,
+        getBuyFillPx: config.useMinuteExec ? getBuyFillPx : undefined,
+        getSellFillPx: config.useMinuteExec ? getSellFillPx : undefined,
+        isBuyBlocked,
+        isSellBlocked,
+        isSellDelayed: config.useMinuteExec ? isSellDelayed : undefined,
+        onTrade: (ev) => {
+          const etfMeta = primarySim.etfMetaById.get(ev.id);
+          const stkMeta = !etfMeta ? primarySim.stockMetaById?.get(ev.id) : undefined;
+          if (!etfMeta && !stkMeta) return;
+          const isStock = Boolean(stkMeta);
+          const isSellSide = ev.side === 'SELL' || ev.side === 'REDUCE';
+          const holdD = Math.max(0, ev.barIdx - ev.entryBarIdx);
+          mTotalFeesRmb += ev.feeRmb;
+          if (!isStock && etfMeta!.isTZero) mTZeroTradeCount++;
+          if (isSellSide) {
+            mSellCount++;
+            mTotalHoldDays += holdD;
+            const pnl = ev.realizedPnlRmb ?? 0;
+            mTotalRealizedPnlRmb += pnl;
+            if (pnl >= 0) {
+              mWinTrades++;
+              mWinPnlSum += pnl;
+            } else {
+              mLossTrades++;
+              mLossPnlSum += Math.abs(pnl);
+            }
+          } else {
+            mBuyCount++;
+          }
+          mergedTrades.push({
+            id: nextTradeId++,
+            date: ev.date,
+            execTime: isSellSide ? (ev.sellDelayed ? '10:00:00' : '09:35:00') : '09:36:30',
+            execWindow: isSellSide
+              ? ev.sellDelayed
+                ? '早盘跌停顺延至首根可卖分钟K线卖出'
+                : '早盘TWAP优先先卖 (09:35–09:37 · 避开09:30/14:50)'
+              : '资金到位TWAP分批后买 (09:36–09:40 · 避开09:30/14:50)',
+            code: isStock ? stkMeta!.code : etfMeta!.code,
+            name: isStock ? stkMeta!.name : etfMeta!.name,
+            sector: isStock ? stkMeta!.sector : etfMeta!.sector,
+            assetType: isStock ? 'stock' : 'etf',
+            isTZero: isStock ? false : etfMeta!.isTZero,
+            side: ev.side,
+            shares: ev.shares,
+            execPrice: Number(ev.execPx.toFixed(3)),
+            amountRmb: ev.amountRmb,
+            feeRmb: ev.feeRmb,
+            ...(ev.stampDutyRmb > 0 ? { stampDutyRmb: ev.stampDutyRmb } : {}),
+            prevWeightPct: Number((ev.prevW * 100).toFixed(2)),
+            targetWeightPct: Number((ev.targetW * 100).toFixed(2)),
+            entryDate: ev.entryDate,
+            holdingWeeks: isSellSide ? Number((holdD / 5).toFixed(1)) : null,
+            holdingDays: isSellSide ? holdD : ev.side === 'BUY' ? 0 : holdD,
+            avgCostPrice: Number(ev.avgCost.toFixed(4)),
+            realizedPnlRmb: ev.realizedPnlRmb,
+            realizedPnlPct: ev.realizedPnlPct,
+            reason: isSellSide
+              ? '[v10.3 八核iv120 · hold=2] 合并目标权重单账户100股整手卖出'
+              : '[v10.3 八核iv120 · hold=2] 合并目标权重单账户100股整手买入',
+          });
+        },
+      })
+    : null;
 
-      let committedMv = 0;
-      for (const id of Object.keys(simLotHeldShares)) {
-        const qty = simLotHeldShares[id] ?? 0;
-        const px = priceAtBar(id, barIdx);
-        if (qty >= 100 && px > 0) committedMv += qty * px;
-      }
+  const blendedSeries: EquityPoint[] = primarySim.series.map((pt, i) => ({
+    ...pt,
+    strategyNav: compoundedAcct.nav[i],
+    drawdown: compoundedAcct.drawdown[i],
+    weeklyReturn: compoundedAcct.dailyRet[i],
+    equityExposure: compoundedAcct.equityExposure[i],
+    hedgeExposure: compoundedAcct.hedgeExposure[i],
+    turnover: compoundedAcct.dailyTurnover[i],
+    cost: compoundedAcct.dailyCost[i],
+    activeWeights: compoundedAcct.activeWeightsByBar[i],
+  }));
 
-      for (const id of allIds) {
-        const prevQty = simLotHeldShares[id] ?? 0;
-        const targetQty = q.shares[id] ?? 0;
-        const prevW = prevLotWeights[id] ?? 0;
-        const targetW = q.weights[id] ?? 0;
-        if (prevQty === targetQty) continue;
-        const isFullEntry = prevQty < 100 && targetQty >= 100;
-        const isFullExit = prevQty >= 100 && targetQty < 100;
-        const px = priceAtBar(id, barIdx);
-        if (!(px > 0)) continue;
-        // Skip tiny partial rebalances (<3% drift or <¥3,500) to avoid ¥5 min-commission churn
-        if (!isFullEntry && !isFullExit) {
-          if (Math.abs(targetW - prevW) < 0.03) continue;
-          if (Math.abs(targetQty - prevQty) * px < 3500) continue;
-        }
-        if (targetQty < prevQty) {
-          pendingSells.push({ id, prevQty, nextQty: targetQty, prevW, nextW: targetW, px, isFullExit });
-        } else {
-          pendingBuys.push({ id, prevQty, nextQty: targetQty, prevW, nextW: targetW, px, isFullEntry });
-        }
-      }
-
-      for (const s of pendingSells) {
-        const etfMeta = primarySim.etfMetaById.get(s.id);
-        const stkMeta = !etfMeta ? primarySim.stockMetaById?.get(s.id) : undefined;
-        if (!etfMeta && !stkMeta) continue;
-        const isStock = Boolean(stkMeta);
-        const absQty = s.prevQty - s.nextQty;
-        const amt = Math.round(absQty * s.px);
-        const commFee = isStock ? Math.max(5, amt * 0.00025) : Math.max(0.1, amt * 0.0001);
-        const stampDuty = isStock ? amt * 0.0005 : 0;
-        const fee = Number((commFee + stampDuty).toFixed(2));
-        const avgC = simLotAvgCost[s.id] ?? s.px;
-        const holdD = Math.max(0, barIdx - (simLotEntryBarIdx[s.id] ?? barIdx));
-        const pnlRmb = Math.round((s.px - avgC) * absQty - fee);
-        const pnlPct = avgC > 0 ? Number((((s.px - avgC) / avgC) * 100).toFixed(2)) : 0;
-        const entDate = simLotEntryDate[s.id] ?? pt.date;
-
-        committedMv = Math.max(0, committedMv - absQty * s.px);
-        if (s.isFullExit || s.nextQty < 100) {
-          delete simLotHeldShares[s.id];
-          delete simLotAvgCost[s.id];
-          delete simLotEntryDate[s.id];
-          delete simLotEntryBarIdx[s.id];
-        } else {
-          simLotHeldShares[s.id] = s.nextQty;
-        }
-        mSellCount++;
-        if (pnlRmb >= 0) {
-          mWinTrades++;
-          mWinPnlSum += pnlRmb;
-        } else {
-          mLossTrades++;
-          mLossPnlSum += Math.abs(pnlRmb);
-        }
-        mTotalHoldDays += holdD;
-        mergedTrades.push({
-          id: nextTradeId++,
-          date: pt.date,
-          execTime: '09:35:00',
-          execWindow: '早盘TWAP优先先卖 (09:35–09:37 · 避开09:30/14:50)',
-          code: isStock ? stkMeta!.code : etfMeta!.code,
-          name: isStock ? stkMeta!.name : etfMeta!.name,
-          sector: isStock ? stkMeta!.sector : etfMeta!.sector,
-          assetType: isStock ? 'stock' : 'etf',
-          isTZero: isStock ? false : etfMeta!.isTZero,
-          side: s.isFullExit ? 'SELL' : 'REDUCE',
-          shares: absQty,
-          execPrice: Number(s.px.toFixed(3)),
-          amountRmb: amt,
-          feeRmb: fee,
-          ...(stampDuty > 0 ? { stampDutyRmb: Number(stampDuty.toFixed(2)) } : {}),
-          prevWeightPct: Number((s.prevW * 100).toFixed(2)),
-          targetWeightPct: Number(((s.nextQty * s.px) / principalRmb * 100).toFixed(2)),
-          entryDate: entDate,
-          holdingWeeks: Number((holdD / 5).toFixed(1)),
-          holdingDays: holdD,
-          avgCostPrice: Number(avgC.toFixed(4)),
-          realizedPnlRmb: pnlRmb,
-          realizedPnlPct: pnlPct,
-          reason: '[v10.3 八核iv120] 合并目标权重单账户100股整手卖出',
-        });
-      }
-
-      pendingBuys.sort((a, b) => b.nextW - a.nextW);
-      let remCash = Math.max(0, principalRmb - committedMv);
-      let heldCount = Object.keys(simLotHeldShares).length;
-
-      for (const b of pendingBuys) {
-        if (b.isFullEntry && heldCount >= 10) continue;
-        const etfMeta = primarySim.etfMetaById.get(b.id);
-        const stkMeta = !etfMeta ? primarySim.stockMetaById?.get(b.id) : undefined;
-        if (!etfMeta && !stkMeta) continue;
-        const isStock = Boolean(stkMeta);
-        const lotCost = b.px * 100;
-        const maxAddLots = Math.floor(remCash / lotCost);
-        const wantAddLots = Math.floor((b.nextQty - b.prevQty) / 100);
-        const addLots = Math.min(wantAddLots, maxAddLots);
-        if (addLots < 1) continue;
-
-        const absQty = addLots * 100;
-        const nextQty = b.prevQty + absQty;
-        const amt = Math.round(absQty * b.px);
-        const fee = Number((isStock ? Math.max(5, amt * 0.00025) : Math.max(0.1, amt * 0.0001)).toFixed(2));
-        const prevCost = simLotAvgCost[b.id] ?? b.px;
-        const nextAvgCost =
-          b.prevQty >= 100 ? (b.prevQty * prevCost + absQty * b.px) / nextQty : b.px;
-        simLotAvgCost[b.id] = nextAvgCost;
-        if (b.isFullEntry) {
-          simLotEntryDate[b.id] = pt.date;
-          simLotEntryBarIdx[b.id] = barIdx;
-          heldCount++;
-        }
-        simLotHeldShares[b.id] = nextQty;
-        remCash = Math.max(0, remCash - absQty * b.px);
-        committedMv += absQty * b.px;
-        mBuyCount++;
-        mergedTrades.push({
-          id: nextTradeId++,
-          date: pt.date,
-          execTime: '09:36:30',
-          execWindow: '资金到位TWAP分批后买 (09:36–09:40 · 避开09:30/14:50)',
-          code: isStock ? stkMeta!.code : etfMeta!.code,
-          name: isStock ? stkMeta!.name : etfMeta!.name,
-          sector: isStock ? stkMeta!.sector : etfMeta!.sector,
-          assetType: isStock ? 'stock' : 'etf',
-          isTZero: isStock ? false : etfMeta!.isTZero,
-          side: b.isFullEntry ? 'BUY' : 'ADD',
-          shares: absQty,
-          execPrice: Number(b.px.toFixed(3)),
-          amountRmb: amt,
-          feeRmb: fee,
-          prevWeightPct: Number((b.prevW * 100).toFixed(2)),
-          targetWeightPct: Number(((nextQty * b.px) / principalRmb * 100).toFixed(2)),
-          entryDate: simLotEntryDate[b.id] ?? pt.date,
-          holdingWeeks: null,
-          holdingDays: b.isFullEntry ? 0 : Math.max(0, barIdx - (simLotEntryBarIdx[b.id] ?? barIdx)),
-          avgCostPrice: Number(nextAvgCost.toFixed(4)),
-          realizedPnlRmb: null,
-          realizedPnlPct: null,
-          reason: '[v10.3 八核iv120] 合并目标权重单账户100股整手买入',
-        });
-      }
-
-      const reconciledWeights: Record<string, number> = {};
-      let finalMv = 0;
-      for (const [id, qty] of Object.entries(simLotHeldShares)) {
-        const px = priceAtBar(id, barIdx);
-        if (qty >= 100 && px > 0) {
-          const mv = qty * px;
-          reconciledWeights[id] = mv / principalRmb;
-          finalMv += mv;
-        }
-      }
-      activeWeights = reconciledWeights;
-      prevLotWeights = reconciledWeights;
-      lastMergedCashWeight = Math.max(0, (principalRmb - finalMv) / principalRmb);
+  const liveEntryBarIdxDataset: Record<string, number> = {};
+  if (liveAcct) {
+    for (const [id, sliceIdx] of Object.entries(liveAcct.entryBarIdx)) {
+      liveEntryBarIdxDataset[id] = barIndices[Math.min(sliceIdx, barIndices.length - 1)];
     }
-
-    return {
-      ...pt,
-      strategyNav: curNav,
-      strategyEquity: curNav * config.initialCapital,
-      strategyReturn: ret,
-      strategyDrawdown: dd,
-      equityExposure: avgExp,
-      activeWeights,
-    };
-  });
+  }
 
   // Merge next-day target weights across all 8 sleeves with latest causal iv120 weights
   let mergedNextDaySnapshot = primarySim.nextDaySnapshot;
   let mergedLastDayAssetMeta = primarySim.lastDayAssetMeta;
-  if (captureDetails) {
+  if (captureDetails && liveAcct) {
     const lastW = sleeveWeightsByBar[n - 1];
     const rawNextTargets: Record<string, number> = {};
     for (let j = 0; j < k; j++) {
-      const tw =
-        sleeveSims[j].nextDaySnapshot?.targetWeights ??
-        sleeveSims[j].series[Math.min(n - 1, sleeveSims[j].series.length - 1)]?.activeWeights ??
-        {};
+      const tw = nextDayTargetsBySleeve[j] ?? {};
       const sw = lastW[j];
       for (const id of Object.keys(tw)) {
         rawNextTargets[id] = (rawNextTargets[id] || 0) + tw[id] * sw;
@@ -7878,7 +8450,7 @@ function buildBlendedV10Ult8Sim(
     const qNext = quantizeMergedTargetBasket({
       targetWeights: rawNextTargets,
       principalRmb,
-      priceById: (id) => priceAtBar(id, primarySim.endIdx),
+      priceById: (id) => getLastClose(id, primarySim.endIdx),
       maxHoldings: 10,
       minWeight: 0.005,
       lotSize: 100,
@@ -7889,46 +8461,31 @@ function buildBlendedV10Ult8Sim(
         targetWeights: qNext.weights,
       };
     }
+    mergedLastDayAssetMeta = liveAcct.lastDayAssetMeta;
+  }
 
-    // Build consistent lastDayAssetMeta for today's quantized holdings
-    const prevIdx = Math.max(0, primarySim.endIdx - 1);
-    const metaOut: typeof primarySim.lastDayAssetMeta = {};
-    for (const [id, wEff] of Object.entries(blendedSeries[n - 1].activeWeights)) {
-      let rSum = 0;
-      let wSum = 0;
-      let boughtOpen = false;
-      let locked = false;
-      for (let j = 0; j < k; j++) {
-        const sm = sleeveSims[j].lastDayAssetMeta?.[id];
-        if (sm) {
-          rSum += lastW[j] * sm.rEff;
-          wSum += lastW[j];
-          if (sm.boughtTodayAtOpen) boughtOpen = true;
-          if (sm.intradayLocked) locked = true;
-        }
-      }
-      const etfMeta = primarySim.etfMetaById.get(id);
-      const stkMeta = !etfMeta ? primarySim.stockMetaById?.get(id) : undefined;
-      const fallbackRet = etfMeta
-        ? dataset.retMat[etfMeta.idx][primarySim.endIdx] ?? 0
-        : stkMeta && primarySim.stockDataset
-          ? primarySim.stockDataset.retMat[stkMeta.idx][primarySim.endIdx] ?? 0
-          : 0;
-      const rEff = wSum > 0 ? rSum / wSum : (prevIdx >= 0 ? fallbackRet : 0);
-      metaOut[id] = {
-        wEff,
-        rEff,
-        contrib: wEff * rEff,
-        boughtTodayAtOpen: boughtOpen,
-        intradayLocked: locked,
-      };
+  const dailyRets = compoundedAcct.dailyRet.slice(1);
+  let maxDrawdown = 0;
+  let wins = 0;
+  let grossWin = 0;
+  let grossLoss = 0;
+  const negSqList: number[] = [];
+  for (let i = 0; i < dailyRets.length; i++) {
+    const ret = dailyRets[i];
+    if (ret > 0) {
+      wins++;
+      grossWin += ret;
+    } else if (ret < 0) {
+      grossLoss += -ret;
+      negSqList.push(ret * ret);
     }
-    mergedLastDayAssetMeta = metaOut;
+    const dd = Math.abs(compoundedAcct.drawdown[i + 1]);
+    if (dd > maxDrawdown) maxDrawdown = dd;
   }
 
   const annFactor = dataset.tradingDaysPerYear;
-  const years = Math.max(0.5, n / annFactor);
-  const totalReturn = combinedNav[n - 1] / combinedNav[0] - 1;
+  const years = Math.max(0.5, (n - 1) / annFactor);
+  const totalReturn = compoundedAcct.nav[n - 1] / compoundedAcct.nav[0] - 1;
   const cagr = totalReturn > -1 ? Math.pow(1 + totalReturn, 1 / years) - 1 : -1;
   const meanD = dailyRets.reduce((a, b) => a + b, 0) / Math.max(1, dailyRets.length);
   const varD =
@@ -7956,16 +8513,20 @@ function buildBlendedV10Ult8Sim(
     maxDrawdown,
     winRate,
     profitFactor,
-    ...(captureDetails
+    avgTurnover: compoundedAcct.avgTurnover,
+    totalCostPct: compoundedAcct.totalCostPct,
+    ...(captureDetails && liveAcct
       ? {
           nextDaySnapshot: mergedNextDaySnapshot,
           latestSnapshot: mergedNextDaySnapshot ?? primarySim.latestSnapshot,
-          heldShares: simLotHeldShares,
-          avgCost: simLotAvgCost,
-          entryDate: simLotEntryDate,
-          entryBarIdx: simLotEntryBarIdx,
+          heldShares: liveAcct.heldShares,
+          heldWeights: liveAcct.activeWeightsByBar[n - 1],
+          avgCost: liveAcct.avgCost,
+          entryDate: liveAcct.entryDate,
+          entryBarIdx: liveEntryBarIdxDataset,
           lastDayAssetMeta: mergedLastDayAssetMeta,
-          lastCashWeight: lastMergedCashWeight,
+          lastClosedTodayContrib: liveAcct.lastClosedTodayContrib,
+          lastCashWeight: liveAcct.finalCashWeight,
           trades: mergedTrades,
           tradeSummary: {
             ...primarySim.tradeSummary,
@@ -7983,8 +8544,12 @@ function buildBlendedV10Ult8Sim(
               mLossPnlSum > 0 && mWinTrades > 0 && mLossTrades > 0
                 ? Number(((mWinPnlSum / mWinTrades) / (mLossPnlSum / mLossTrades)).toFixed(2))
                 : 0,
+            totalRealizedPnlRmb: Math.round(mTotalRealizedPnlRmb),
+            totalFeesRmb: Math.round(mTotalFeesRmb),
+            tZeroTradeCount: mTZeroTradeCount,
             avgHoldDays:
               mSellCount > 0 ? Number((mTotalHoldDays / mSellCount).toFixed(1)) : 0,
+            holdSkips: compoundedAcct.holdSkips,
           },
         }
       : {}),
@@ -8151,7 +8716,10 @@ export function runBacktest(
     sim.etfMetaById,
     sim.stockDataset,
     sim.stockMetaById,
-    sim.heldShares
+    sim.heldShares,
+    'heldWeights' in sim ? (sim.heldWeights as Record<string, number> | undefined) : undefined,
+    sim.entryBarIdx,
+    isV10Ensemble ? V10_ENSEMBLE_STK_MIN_HOLD_BARS : 0
   );
 
   const dailyReview = generateDailyReviewReport(
@@ -8181,6 +8749,7 @@ export function runBacktest(
       initialCapital: config.initialCapital,
       strictLotExecMode: activeLotMode,
       heldShares: sim.heldShares,
+      heldWeights: 'heldWeights' in sim ? (sim.heldWeights as Record<string, number> | undefined) : undefined,
       avgCost: sim.avgCost,
       entryDate: sim.entryDate,
       entryBarIdx: sim.entryBarIdx,
@@ -8414,7 +8983,10 @@ function generateExecutionOrders(
   etfMetaById: Map<string, RealEtfMeta>,
   stockDataset?: RealStockDataset | null,
   stockMetaById?: Map<string, RealStockMeta>,
-  heldSharesMap?: Record<string, number>
+  heldSharesMap?: Record<string, number>,
+  overridePrevWeights?: Record<string, number>,
+  entryBarIdxMap?: Record<string, number>,
+  stkMinHoldBars = 0
 ): ExecutionOrder[] {
   const useV9PrincipalOrder = Boolean(
     (config.useV10Alpha || config.useV9Alpha) &&
@@ -8425,9 +8997,10 @@ function generateExecutionOrders(
   const totalCapital = useV9PrincipalOrder
     ? config.initialCapital
     : config.initialCapital * lastPoint.strategyNav;
-  const nextTargets = nextDaySnap?.targetWeights ?? lastPoint.activeWeights;
+  const activePrevWeights = overridePrevWeights ?? lastPoint.activeWeights;
+  const nextTargets = nextDaySnap?.targetWeights ?? activePrevWeights;
   const ids = new Set<string>([
-    ...Object.keys(lastPoint.activeWeights),
+    ...Object.keys(activePrevWeights),
     ...Object.keys(nextTargets),
   ]);
   const orders: ExecutionOrder[] = [];
@@ -8437,7 +9010,7 @@ function generateExecutionOrders(
     const stockMeta = !etfMeta ? stockMetaById?.get(id) : undefined;
     if (!etfMeta && !stockMeta) continue;
     const isStock = Boolean(stockMeta);
-    const prevWeight = lastPoint.activeWeights[id] ?? 0;
+    const prevWeight = activePrevWeights[id] ?? 0;
     let targetWeight = nextTargets[id] ?? 0;
     const orderDriftBand = config.v10Profile === 'ensemble' ? 0.03 : 0.025;
     if (Math.abs(targetWeight - prevWeight) < orderDriftBand && !(prevWeight > 0.005 && targetWeight <= 0.005)) {
@@ -8452,6 +9025,15 @@ function generateExecutionOrders(
         : (targetWeight < 0.005 && prevWeight >= 0.005) || deltaW < -0.02
           ? 'SELL'
           : 'HOLD';
+    let holdProtected = false;
+    if (isStock && action === 'SELL' && stkMinHoldBars > 0) {
+      const entBar = entryBarIdxMap?.[id];
+      if (entBar !== undefined && endIdx + 1 - entBar < stkMinHoldBars) {
+        action = 'HOLD';
+        targetWeight = prevWeight;
+        holdProtected = true;
+      }
+    }
 
     const idx = isStock ? stockMeta!.idx : etfMeta!.idx;
     const firstBarIdx = isStock ? stockMeta!.firstBarIdx : etfMeta!.firstBarIdx;
@@ -8589,10 +9171,12 @@ function generateExecutionOrders(
 
     const tTag = isStock ? '[个股T+1]' : metaIsTZero ? '[T+0]' : '[T+1]';
     const isCtaSleeve = !isStock && nextDaySnap?.step3SleeveIds?.includes(id);
-    let reason = `${tTag} 趋势延续持仓 (次日${isTwapOrder ? '继续持有' : '开盘继续持有'})`;
+    let reason = holdProtected
+      ? `${tTag} [hold=2保护 · 满${stkMinHoldBars}日可卖] 新开仓保护期暂缓卖出/减仓（黑天鹅公告请人工介入）`
+      : `${tTag} 趋势延续持仓 (次日${isTwapOrder ? '继续持有' : '开盘继续持有'})`;
     if (action === 'BUY') {
       reason = isStock
-        ? `${tTag} ${useV10Order ? 'v10.0' : useV9Order ? 'v9.0' : useV8Order ? 'v8.0' : 'Alpha'} ${nextDaySnap?.eligibleStockCount ?? 0}只活跃多引擎卫星池优胜买入 (${mlScore.toFixed(2)}σ)`
+        ? `${tTag} ${useV10Order ? 'v10.3' : useV9Order ? 'v9.0' : useV8Order ? 'v8.0' : 'Alpha'} ${nextDaySnap?.eligibleStockCount ?? 0}只活跃多引擎卫星池优胜买入 (${mlScore.toFixed(2)}σ)`
         : isCtaSleeve
           ? `${tTag} 商品CTA全天候对冲 · 低股权相关稳健增厚`
           : metaIsHedge
@@ -8652,6 +9236,7 @@ function generateExecutionOrders(
       takeProfitPrice,
       mlScore: Number(mlScore.toFixed(2)),
       reason,
+      ...(holdProtected ? { holdProtected: true } : {}),
     });
   }
 
@@ -8809,6 +9394,7 @@ export function generateTodayOverview(
     initialCapital: number;
     strictLotExecMode?: 0 | 1 | 2;
     heldShares: Record<string, number>;
+    heldWeights?: Record<string, number>;
     avgCost: Record<string, number>;
     entryDate: Record<string, string>;
     entryBarIdx: Record<string, number>;
@@ -8846,7 +9432,8 @@ export function generateTodayOverview(
   let hedgeAndCostSum = -lastPoint.cost + closedTodayContrib;
   let grossSum = closedTodayContrib;
 
-  for (const [id, closeW] of Object.entries(lastPoint.activeWeights)) {
+  const activeMapForOverview = holdingState?.heldWeights ?? lastPoint.activeWeights;
+  for (const [id, closeW] of Object.entries(activeMapForOverview)) {
     const rawTrackedShares = holdingState?.heldShares[id] ?? 0;
     const hasRealLot = strictLotMode === 2 && rawTrackedShares >= 100;
     if (!hasRealLot && closeW <= 0.002) continue;

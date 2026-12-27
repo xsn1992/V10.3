@@ -157,7 +157,6 @@ export function upsertArchiveFromBacktest(
   const firstSeriesPoint = recentSeries[0];
   const baseNav = firstSeriesPoint?.strategyNav || 1;
   const cleanHoldings = normalizeLiveHeldPositions(result.todayOverview.heldPositions);
-  const totalHoldingsMv = cleanHoldings.reduce((acc, h) => acc + h.marketValueRmb, 0);
 
   let snapshotUpdated = false;
   for (let i = 0; i < recentSeries.length; i++) {
@@ -183,9 +182,7 @@ export function upsertArchiveFromBacktest(
     const cumReturnPct = Number(((pt.strategyNav / baseNav - 1) * 100).toFixed(2));
 
     const prevExisting = snapMap.get(pt.date);
-    const equityRmb = isLatest
-      ? Math.round(result.config.initialCapital * (1 + result.todayOverview.dailyReturnPct / 100))
-      : Math.round(result.config.initialCapital * (pt.strategyNav / baseNav));
+    const equityRmb = Math.round(result.config.initialCapital * (pt.strategyNav / baseNav));
     const cashRmb = isLatest
       ? Math.max(
           0,
@@ -200,7 +197,7 @@ export function upsertArchiveFromBacktest(
     const nextSnap: LiveDailySnapshot = {
       date: pt.date,
       nav: Number(pt.strategyNav.toFixed(4)),
-      equityRmb: isLatest ? Math.max(totalHoldingsMv + cashRmb, equityRmb) : equityRmb,
+      equityRmb,
       csi300Nav: Number(pt.csi300Nav.toFixed(4)),
       dailyReturnPct,
       csi300DailyReturnPct,
