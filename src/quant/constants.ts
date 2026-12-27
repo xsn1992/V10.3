@@ -84,6 +84,7 @@ export const STRATEGY_V10_CONFIG: BacktestConfig = {
   v10Profile: 'ensemble',
   execWindowMode: 'twap_935',
   useMinuteExec: true,
+  slippageRate: 0.0005, // realistic +5bps fallback slippage for ETFs & bars without minute shards (real minute TWAP fills are not double-counted)
 };
 
 export const DEFAULT_BACKTEST_CONFIG: BacktestConfig = {

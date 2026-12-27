@@ -1036,10 +1036,10 @@ export const FactorsMlTab: React.FC<FactorsMlTabProps> = ({
           旧锁定 462 池取自 2026 当下大市值沪深300/创业板成分（等权年化 19.86%），存在显著后视选股偏差，曾使 V10 虚高至{' '}
           <span className="font-mono">58.37% / -16.50%</span>（夏普 2.66）。现 V10 已正式扩充至{' '}
           <strong>1,262 只全市场分层真实 A 股 + 927 ETF + 365 万条真实分钟线</strong>（新增 800 只跨市值均匀抽样且 800/800 配齐 HuggingFace 分钟线，全池等权 11.70%，新增样本等权 8.11%），在 ¥10万真实100股整手、≤10只持仓、零杠杆、严格禁用 09:30 与 14:50–15:00 交易下，优化前为 <span className="font-mono">27.27% / -20.90%</span>（夏普 1.25），原 v10.0 为 <span className="font-mono">38.72% / -18.02%</span>（夏普 1.85 · 卡玛 2.15），单核进取 v10.1（<span className="font-mono">prune_d75_iv35</span>）为 <span className="font-mono">39.85% / -17.82%</span>（夏普 1.96 · 卡玛 2.24），现默认旗舰 <strong>v10.3 八核 Top-7 集成</strong>（<span className="font-mono">ENS_ult8_iv120</span> · 月度因果 120日逆波加权 + 单账户合并目标权重整手执行）实测{' '}
-          <span className="font-mono font-semibold">40.79% / -13.85%</span>（夏普{' '}
-          <span className="font-mono font-semibold">2.08</span> · 卡玛{' '}
-          <span className="font-mono font-semibold">2.95</span> · 2026{' '}
-          <span className="font-mono font-semibold">+18.00%</span> · 12年中11年正收益 · E800 盲测 37.46% / -16.30% / 夏普 1.93 / 卡玛 2.30 / 2026 +11.55%）。实盘仍须剔除 ST/*ST、退市预警与财务暴雷标的。
+          <span className="font-mono font-semibold">41.74% / -15.83%</span>（夏普{' '}
+          <span className="font-mono font-semibold">2.06</span> · 卡玛{' '}
+          <span className="font-mono font-semibold">2.64</span> · 2026{' '}
+          <span className="font-mono font-semibold">+11.66%</span> · 真实交易口径：万2.5+¥5低消、无免五、历史涨跌停、个股hold=2、债/货ETF锁3日、ETF/无分钟分片+5bps兜底滑点；单层+5bps平滑基准 1,262 <span className="font-mono">39.13% / -18.54%</span> / 卡玛 2.11 / E800 盲测 <span className="font-mono">36.46% / -19.13%</span> / 卡玛 1.91 / 2026 +5.70%）。实盘仍须剔除 ST/*ST、退市预警与财务暴雷标的。
         </div>
       </section>
 

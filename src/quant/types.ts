@@ -63,6 +63,7 @@ export interface BacktestConfig {
   choppyConvergeCap?: number; // max equity exposure [0.2..0.85] during choppy convergence
   useAntiDistressFilter?: boolean; // causal anti-delisting quality guard (trailing 60d limit-downs <= 1, avg DD <= 90%, mild qfq price floor)
   useMinuteExec?: boolean; // replay real 5m/15m/30m sub-hour bars across full 2015-2026 (1,264 symbols / 1,925,821 trading days) for TWAP fills, limit locks & chronological SL/TP
+  forceFlatSlippageExec?: boolean; // diagnostic: keep useMinuteExec signal/lock logic in sleeves while forcing single-account fills to flat open*(1±slippageRate)
 }
 
 export interface MarketEnvironmentSnapshot {
