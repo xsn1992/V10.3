@@ -680,6 +680,21 @@ export interface LiveRunAuditEntry {
   note: string;
 }
 
+export interface BrokerFillRecord {
+  id: string;
+  tradeDate: string; // YYYY-MM-DD
+  execTime?: string; // HH:MM:SS
+  code: string; // e.g. 600519 or 510300
+  name?: string;
+  side: 'BUY' | 'SELL' | 'ADD' | 'REDUCE';
+  fillShares: number; // positive integer (typically multiple of 100)
+  fillPrice: number; // actual broker avg execution price
+  refPrice: number; // signal or TWAP benchmark price
+  feeRmb?: number; // actual total broker fee + stamp duty
+  note?: string;
+  recordedAt: string;
+}
+
 export interface V9LiveHistoryArchive {
   strategyVersion: 'v9' | 'v10';
   strategyLabel: string;
@@ -690,5 +705,6 @@ export interface V9LiveHistoryArchive {
   trades: LiveRecordedTrade[];
   dailySnapshots: LiveDailySnapshot[];
   runLogs: LiveRunAuditEntry[];
+  brokerFills?: BrokerFillRecord[];
 }
 

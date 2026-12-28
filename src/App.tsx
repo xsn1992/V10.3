@@ -45,11 +45,47 @@ const NAV_ITEMS: Array<{ id: TabId; label: string }> = [
   { id: 'strategy_files', label: '自动脚本' },
 ];
 
+const BT_SNAP_KEY = 'apexquant_bt_snap_v1';
+
+function readInitialBacktestSnapshot(): BacktestResult | null {
+  try {
+    const raw = window.sessionStorage.getItem(BT_SNAP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { savedAt?: number; data?: BacktestResult };
+    if (
+      parsed?.data?.series?.length &&
+      typeof parsed.savedAt === 'number' &&
+      Date.now() - parsed.savedAt < 30 * 60 * 1000
+    ) {
+      return parsed.data;
+    }
+  } catch {
+    // Ignore storage quota or parse errors
+  }
+  return null;
+}
+
+function writeBacktestSnapshot(data: BacktestResult): void {
+  try {
+    // Store compact payload safely (skip silently if sessionStorage quota exceeded)
+    window.sessionStorage.setItem(
+      BT_SNAP_KEY,
+      JSON.stringify({ savedAt: Date.now(), data })
+    );
+  } catch {
+    // Quota exceeded is harmless; server disk cache still accelerates loads
+  }
+}
+
 export default function App() {
+  const initialSnapRef = useRef<BacktestResult | null | undefined>(undefined);
+  if (initialSnapRef.current === undefined) {
+    initialSnapRef.current = typeof window !== 'undefined' ? readInitialBacktestSnapshot() : null;
+  }
   const [activeTab, setActiveTab] = useState<TabId>('overview');
   const [config, setConfig] = useState<BacktestConfig>(DEFAULT_BACKTEST_CONFIG);
-  const [result, setResult] = useState<BacktestResult | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [result, setResult] = useState<BacktestResult | null>(initialSnapRef.current ?? null);
+  const [isLoading, setIsLoading] = useState(!initialSnapRef.current);
   const [isUpdating, setIsUpdating] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [isDailyRunning, setIsDailyRunning] = useState(false);
@@ -90,6 +126,7 @@ export default function App() {
       }
       const typed = data as BacktestResult;
       setResult(typed);
+      if (!usePost) writeBacktestSnapshot(typed);
       latestDataDateRef.current = typed?.dailyReview?.date ?? null;
       setMlVersionState((prev) => ensureBaselineVersion(prev, typed, typed.config ?? cfg));
       if (data?.config) {

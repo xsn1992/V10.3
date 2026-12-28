@@ -36,7 +36,14 @@ import {
   getInternalPushConfig,
   importDispatchedTradeKeys,
   PushPortfolioStats,
+  sendMarkdownSystemAlert,
 } from '../server/pushService';
+import { getDelistedStressPoolStatus, loadLocalPitDataset } from '../server/pitLoader';
+import { auditCandidatesWithPit, formatPitRiskMarkdownNote } from '../src/quant/pitRiskFilter';
+import {
+  evaluateDataStaleness,
+  formatDataStalenessMarkdownAlert,
+} from '../src/quant/dataStaleness';
 import {
   fetchFuyaoAuctionSnapshot,
   fetchFuyaoLimitUpSentiment,
@@ -396,6 +403,35 @@ async function runSingleTick(opts: {
       }
     }
 
+    // Step 1.5: Strict zero-lookahead PIT financial red-line audit (exclusion warning only, never tunes weights)
+    let pitWarningNote = '';
+    try {
+      const pitDs = loadLocalPitDataset();
+      const delistedStatus = getDelistedStressPoolStatus();
+      const pitCodes = [
+        ...scaledOrders.filter((o) => o.action !== 'HOLD').map((o) => o.code),
+        ...cleanHeldPositions.map((p) => p.code),
+      ];
+      const pitReport = auditCandidatesWithPit({
+        codes: pitCodes,
+        dataset: pitDs,
+        asOfDate: marketDate,
+        delistedStressCount: delistedStatus.count,
+      });
+      pitWarningNote = formatPitRiskMarkdownNote(pitReport);
+      if (pitReport.rejectCount > 0) {
+        console.log(`[AV10] PIT red-line alerts: ${pitReport.rejected.map((r) => r.code).join(', ')}`);
+      }
+    } catch (err) {
+      console.warn('[AV10] PIT check skipped:', err instanceof Error ? err.message : err);
+    }
+
+    const twapNote =
+      '> 执行提示：首根 5m K线时间戳 `09:35` 对应 `09:30–09:35` 成交均价；实盘建议避免 `09:30` 集合竞价单笔市价，采用分批 TWAP/限价拆单。';
+    const combinedOrderNote = [orderExtraNote, pitWarningNote, twapNote]
+      .filter(Boolean)
+      .join('\n\n');
+
     const pushRes = await detectAndPushNewTradeSignals({
       strategyLabel: strategy.label,
       marketDate,
@@ -403,7 +439,7 @@ async function runSingleTick(opts: {
       trades: scaledTrades,
       orders: scaledOrders,
       portfolioStats,
-      orderExtraNote,
+      orderExtraNote: combinedOrderNote,
     });
     pushedTrades = pushRes.pushedTrades;
     pushedOrders = pushRes.pushedOrders;
@@ -443,7 +479,7 @@ async function runSingleTick(opts: {
         triggerSource: forceRun && !isDailySummaryClockWindow ? 'manual_test' : 'auto_live',
         summaryMode: 'daily_1600_summary',
         portfolioStats,
-        extraMarkdownNote: closingExtraNote,
+        extraMarkdownNote: [closingExtraNote, pitWarningNote, twapNote].filter(Boolean).join('\n\n'),
       });
       console.log(
         `[AV10] 16:00 Daily summary dispatch: sentCount=${summaryRes.sentCount}, results=${JSON.stringify(summaryRes.results)}`
@@ -452,6 +488,26 @@ async function runSingleTick(opts: {
         dailySummarySent = true;
         state.lastSummaryDate = marketDate;
       }
+    }
+
+    // Step 2: Post-close 16:30+ CST data staleness watchdog alert (deduplicated per date)
+    const latestSnapDate =
+      existingArchive.dailySnapshots.length > 0
+        ? existingArchive.dailySnapshots[existingArchive.dailySnapshots.length - 1].date
+        : marketDate;
+    const staleness = evaluateDataStaleness({
+      latestMarketDate: marketDate,
+      latestArchiveDate: latestSnapDate,
+    });
+    if (staleness.severity === 'alert' && staleness.isPostCloseCheckWindow) {
+      const alertRes = await sendMarkdownSystemAlert({
+        title: `[${strategy.shortTag}] 数据滞后告警 (${staleness.latestMarketDate || '缺失'})`,
+        markdown: formatDataStalenessMarkdownAlert(staleness, strategy.shortTag),
+        dedupKey: staleness.alertKey,
+      });
+      console.log(
+        `[AV10] Data staleness alert: severity=${staleness.severity}, sent=${alertRes.sentCount}, skippedDup=${alertRes.skippedDuplicate}`
+      );
     }
   } else {
     console.log('[AV10] DRY_RUN=1 set, skipping outbound channel dispatch.');

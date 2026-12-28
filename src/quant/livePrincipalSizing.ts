@@ -342,3 +342,61 @@ export function scaleRealLotTradeToCompounded(
   };
 }
 
+export interface LiquidityCapResult {
+  originalShares: number;
+  cappedShares: number;
+  maxAllowedShares: number;
+  orderNotionalRmb: number;
+  participationPct: number | null;
+  capped: boolean;
+  skippedForIlliquidity: boolean;
+}
+
+/**
+ * Optional scaling guard for larger accounts (>100k RMB): caps a single order's
+ * notional at `maxParticipationPct` of 20-day average turnover (100-share lots).
+ * When avg20dTurnoverRmb is missing/non-positive, passes shares through unchanged.
+ */
+export function applyLiquidityParticipationCap(params: {
+  shares: number;
+  price: number;
+  avg20dTurnoverRmb?: number | null;
+  maxParticipationPct?: number;
+}): LiquidityCapResult {
+  const originalShares = Math.max(0, Math.floor(params.shares / 100) * 100);
+  const price = params.price > 0 ? params.price : 0;
+  const maxPct =
+    typeof params.maxParticipationPct === 'number' && params.maxParticipationPct > 0
+      ? Math.min(0.25, params.maxParticipationPct)
+      : 0.02;
+  const avgTurnover = params.avg20dTurnoverRmb ?? 0;
+
+  if (!(avgTurnover > 0) || !(price > 0) || originalShares === 0) {
+    return {
+      originalShares,
+      cappedShares: originalShares,
+      maxAllowedShares: originalShares,
+      orderNotionalRmb: Math.round(originalShares * price),
+      participationPct: null,
+      capped: false,
+      skippedForIlliquidity: false,
+    };
+  }
+
+  const maxNotional = avgTurnover * maxPct;
+  const maxAllowedShares = Math.max(0, Math.floor(maxNotional / (price * 100)) * 100);
+  const cappedShares = Math.min(originalShares, maxAllowedShares);
+  const orderNotionalRmb = Math.round(cappedShares * price);
+
+  return {
+    originalShares,
+    cappedShares,
+    maxAllowedShares,
+    orderNotionalRmb,
+    participationPct: Number(((originalShares * price) / avgTurnover * 100).toFixed(3)),
+    capped: cappedShares < originalShares,
+    skippedForIlliquidity: originalShares >= 100 && cappedShares < 100,
+  };
+}
+
+

@@ -552,3 +552,111 @@ export function exportDispatchedTradeKeys(limit = 500): string[] {
   return all.length > limit ? all.slice(all.length - limit) : all;
 }
 
+export async function sendMarkdownSystemAlert(params: {
+  title: string;
+  markdown: string;
+  dedupKey?: string;
+}): Promise<{
+  sentCount: number;
+  skippedDuplicate: boolean;
+  results: Array<{ channel: string; ok: boolean; detail: string }>;
+}> {
+  if (params.dedupKey && dispatchedTradeKeys.has(params.dedupKey)) {
+    return { sentCount: 0, skippedDuplicate: true, results: [] };
+  }
+  const cfg = loadPushConfig();
+  const results: Array<{ channel: string; ok: boolean; detail: string }> = [];
+  const plainText = `${params.title}\n${params.markdown.replace(/[#*`]/g, '')}`;
+
+  if (cfg.dingtalkEnabled && cfg.dingtalkWebhook) {
+    const chk = isAllowedOutboundUrl(cfg.dingtalkWebhook);
+    if (!chk.ok || !chk.url) {
+      results.push({ channel: '钉钉机器人', ok: false, detail: chk.error || '地址不合法' });
+    } else {
+      try {
+        const targetUrl = cfg.dingtalkSecret
+          ? signDingTalkWebhookUrl(chk.url.toString(), cfg.dingtalkSecret)
+          : chk.url.toString();
+        const kw = (process.env.PUSH_DINGTALK_KEYWORD ?? 'V10').trim();
+        const dtTitle = kw && !params.title.includes(kw) ? `[${kw}] ${params.title}` : params.title;
+        const dtText =
+          kw && !params.markdown.includes(kw) ? `**[${kw}]**\n\n${params.markdown}` : params.markdown;
+        const resp = await fetch(targetUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          redirect: 'error',
+          signal: AbortSignal.timeout(7000),
+          body: JSON.stringify({
+            msgtype: 'markdown',
+            markdown: { title: dtTitle, text: dtText },
+          }),
+        });
+        let dtOk = resp.ok;
+        let detail = resp.ok ? `HTTP ${resp.status} 发送成功` : `钉钉返回 HTTP ${resp.status}`;
+        if (resp.ok) {
+          try {
+            const body = (await resp.json()) as { errcode?: number; errmsg?: string };
+            if (typeof body?.errcode === 'number' && body.errcode !== 0) {
+              dtOk = false;
+              detail = `钉钉拒绝 (errcode=${body.errcode}): ${body.errmsg || 'unknown'}`;
+            }
+          } catch {
+            // Non-JSON 2xx treated as success
+          }
+        }
+        results.push({ channel: '钉钉机器人', ok: dtOk, detail });
+        recordDispatch({
+          triggerSource: 'auto_live',
+          channel: '钉钉机器人',
+          ok: dtOk,
+          summary: `${dtTitle} · ${detail}`,
+        });
+      } catch (err) {
+        results.push({
+          channel: '钉钉机器人',
+          ok: false,
+          detail: err instanceof Error ? err.message : '钉钉告警发送失败',
+        });
+      }
+    }
+  }
+
+  if (cfg.feishuEnabled && cfg.feishuWebhook) {
+    const chk = isAllowedOutboundUrl(cfg.feishuWebhook);
+    if (chk.ok && chk.url) {
+      try {
+        const signed = cfg.feishuSecret ? signFeishuPayload(cfg.feishuSecret) : null;
+        const resp = await fetch(chk.url.toString(), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          redirect: 'error',
+          signal: AbortSignal.timeout(7000),
+          body: JSON.stringify({
+            ...(signed ?? {}),
+            msg_type: 'text',
+            content: { text: plainText },
+          }),
+        });
+        results.push({
+          channel: '飞书机器人',
+          ok: resp.ok,
+          detail: resp.ok ? `HTTP ${resp.status} 发送成功` : `飞书返回 HTTP ${resp.status}`,
+        });
+      } catch (err) {
+        results.push({
+          channel: '飞书机器人',
+          ok: false,
+          detail: err instanceof Error ? err.message : '飞书告警发送失败',
+        });
+      }
+    }
+  }
+
+  const sentCount = results.filter((r) => r.ok).length;
+  if (sentCount > 0 && params.dedupKey) {
+    dispatchedTradeKeys.add(params.dedupKey);
+  }
+  return { sentCount, skippedDuplicate: false, results };
+}
+
+

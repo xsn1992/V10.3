@@ -286,6 +286,9 @@ export function upsertArchiveFromBacktest(
       trades: base.trades,
       dailySnapshots: nextSnapshots,
       runLogs: base.runLogs,
+      ...(Array.isArray(prevArchive?.brokerFills)
+        ? { brokerFills: [...prevArchive.brokerFills] }
+        : {}),
     },
     addedTrades,
     snapshotUpdated,

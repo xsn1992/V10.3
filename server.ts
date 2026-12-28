@@ -27,10 +27,19 @@ import {
 import { getTradingSessionStatus, isAllowedOutboundUrl } from './src/quant/tradingSession';
 import {
   buildScaledHoldingPnlMap,
+  applyLiquidityParticipationCap,
   scaleOrdersForPrincipal,
   scaleTradeRecordForPrincipal,
   shouldDefaultFixedPrincipal,
 } from './src/quant/livePrincipalSizing';
+import {
+  computeSlippageSummary,
+  DEFAULT_MODEL_SLIPPAGE_BPS,
+  validateBrokerFillInput,
+} from './src/quant/slippageAudit';
+import { auditCandidatesWithPit } from './src/quant/pitRiskFilter';
+import { evaluateDataStaleness } from './src/quant/dataStaleness';
+import { getDelistedStressPoolStatus, loadLocalPitDataset } from './server/pitLoader';
 import {
   computeLivePerformanceSummary,
   createEmptyLiveArchive,
@@ -130,6 +139,43 @@ function resolveStrategyLabel(cfg: Partial<BacktestConfig>): string {
   return resolveStrategyDisplayName(getStrategyKey(cfg));
 }
 
+const SNAPSHOT_CACHE_FILE = '/tmp/apexquant-backtest-snapshot.json';
+
+function tryLoadDiskSnapshot(key: string): BacktestResult | null {
+  try {
+    if (!fs.existsSync(SNAPSHOT_CACHE_FILE)) return null;
+    const raw = JSON.parse(fs.readFileSync(SNAPSHOT_CACHE_FILE, 'utf8')) as {
+      key?: string;
+      result?: BacktestResult;
+    };
+    if (raw?.key === key && raw?.result?.series?.length) {
+      return raw.result;
+    }
+  } catch {
+    // Ignore stale/corrupt snapshot cache
+  }
+  return null;
+}
+
+function saveDiskSnapshot(key: string, result: BacktestResult): void {
+  try {
+    const tmp = `${SNAPSHOT_CACHE_FILE}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ key, savedAt: new Date().toISOString(), result }), 'utf8');
+    fs.renameSync(tmp, SNAPSHOT_CACHE_FILE);
+  } catch {
+    // Non-fatal cache write error
+  }
+}
+
+function clearAllBacktestCaches(): void {
+  resultCache.clear();
+  try {
+    if (fs.existsSync(SNAPSHOT_CACHE_FILE)) fs.unlinkSync(SNAPSHOT_CACHE_FILE);
+  } catch {
+    // Ignore cleanup error
+  }
+}
+
 function getCachedOrRunBacktest(
   cfg: Partial<BacktestConfig>,
   syncInfo?: RealDataSyncResult | null
@@ -151,12 +197,19 @@ function getCachedOrRunBacktest(
     return syncInfo ? { ...hit, dataSyncInfo: syncInfo } : hit;
   }
 
+  const diskHit = tryLoadDiskSnapshot(key);
+  if (diskHit) {
+    resultCache.set(key, diskHit);
+    return syncInfo ? { ...diskHit, dataSyncInfo: syncInfo } : diskHit;
+  }
+
   const res = runBacktest(merged);
   if (resultCache.size >= 1) {
     const firstKey = resultCache.keys().next().value;
     if (firstKey) resultCache.delete(firstKey);
   }
   resultCache.set(key, res);
+  saveDiskSnapshot(key, res);
   return syncInfo ? { ...res, dataSyncInfo: syncInfo } : res;
 }
 
@@ -166,7 +219,7 @@ async function ensureLatestMarketData(force = false): Promise<RealDataSyncResult
     minCheckIntervalMs: force ? 0 : 5 * 60 * 1000,
   });
   if (syncRes.updated) {
-    resultCache.clear();
+    clearAllBacktestCaches();
   }
   return syncRes;
 }
@@ -190,7 +243,7 @@ async function ensureFreshSessionLiveQuotes(latestDate: string): Promise<void> {
     try {
       const liveSync = await syncLiveBatchQuotesForUniverse([]);
       if (liveSync.updated) {
-        resultCache.clear();
+        clearAllBacktestCaches();
       }
       lastLiveSyncInfo = {
         ...liveSync,
@@ -223,7 +276,7 @@ async function runLiveTickCycle(cfgOverride?: Partial<BacktestConfig>) {
 
     const liveSync = await syncLiveBatchQuotesForUniverse(heldIds);
     if (liveSync.updated) {
-      resultCache.clear();
+      clearAllBacktestCaches();
     }
 
     const result = getCachedOrRunBacktest(activeCfg, getLastMarketSyncInfo());
@@ -543,6 +596,169 @@ async function startServer() {
         error: err instanceof Error ? err.message : '加载实盘绩效记录失败',
       });
     }
+  });
+
+  app.get('/api/live-slippage', (_req, res) => {
+    try {
+      const archive = readDiskLiveArchive();
+      const summary = computeSlippageSummary(archive.brokerFills, DEFAULT_MODEL_SLIPPAGE_BPS);
+      res.json({ ok: true, summary });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : '读取滑点对账数据失败',
+      });
+    }
+  });
+
+  app.post('/api/live-slippage', (req, res) => {
+    try {
+      const session = getTradingSessionStatus();
+      const validated = validateBrokerFillInput(
+        (req.body || {}) as Record<string, unknown>,
+        `${session.dateStr} ${session.clockText}`
+      );
+      if (!validated.ok) {
+        res.status(400).json({ ok: false, error: validated.error });
+        return;
+      }
+      const archive = readDiskLiveArchive();
+      const fills = Array.isArray(archive.brokerFills) ? [...archive.brokerFills] : [];
+      fills.unshift(validated.record);
+      if (fills.length > 500) fills.length = 500;
+      archive.brokerFills = fills;
+      archive.updatedAt = `${session.dateStr} ${session.clockText}`;
+      writeDiskLiveArchive(archive);
+      const summary = computeSlippageSummary(fills, DEFAULT_MODEL_SLIPPAGE_BPS);
+      res.json({ ok: true, added: validated.record, summary });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : '保存券商实盘成交记录失败',
+      });
+    }
+  });
+
+  app.delete('/api/live-slippage/:id', (req, res) => {
+    try {
+      const targetId = String(req.params.id || '').trim();
+      const archive = readDiskLiveArchive();
+      const prev = Array.isArray(archive.brokerFills) ? archive.brokerFills : [];
+      const next = prev.filter((f) => f.id !== targetId);
+      if (next.length === prev.length) {
+        res.status(404).json({ ok: false, error: '未找到该成交记录' });
+        return;
+      }
+      archive.brokerFills = next;
+      writeDiskLiveArchive(archive);
+      const summary = computeSlippageSummary(next, DEFAULT_MODEL_SLIPPAGE_BPS);
+      res.json({ ok: true, summary });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : '删除实盘成交记录失败',
+      });
+    }
+  });
+
+  app.get('/api/pit-risk', (req, res) => {
+    try {
+      const pitDs = loadLocalPitDataset();
+      const delisted = getDelistedStressPoolStatus();
+      const rawCodes =
+        typeof req.query.codes === 'string' && req.query.codes.trim()
+          ? req.query.codes.split(',').map((s) => s.trim()).filter(Boolean)
+          : [];
+      const cached = Array.from(resultCache.values())[0] ?? null;
+      const fallbackCodes = cached
+        ? [
+            ...cached.latestOrders.filter((o) => o.action !== 'HOLD').map((o) => o.code),
+            ...cached.todayOverview.heldPositions.map((p) => p.code),
+          ]
+        : [];
+      const asOfDate = cached?.dailyReview?.date || getChinaTodayDate();
+      const report = auditCandidatesWithPit({
+        codes: rawCodes.length > 0 ? rawCodes : fallbackCodes,
+        dataset: pitDs,
+        asOfDate,
+        delistedStressCount: delisted.count,
+      });
+      res.json({ ok: true, report, delistedStress: delisted });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : 'PIT 财报排雷核查失败',
+      });
+    }
+  });
+
+  app.get('/api/data-health', (_req, res) => {
+    try {
+      const lastSync = getLastMarketSyncInfo();
+      const archive = readDiskLiveArchive();
+      const latestArchiveDate =
+        archive.dailySnapshots.length > 0
+          ? archive.dailySnapshots[archive.dailySnapshots.length - 1].date
+          : '';
+      const latestMarketDate = lastSync?.latestDate || latestArchiveDate;
+      const staleness = evaluateDataStaleness({
+        latestMarketDate,
+        latestArchiveDate,
+      });
+      const pushCfg = getPublicPushConfig();
+      const pitDs = loadLocalPitDataset();
+      const delisted = getDelistedStressPoolStatus();
+      const diskSnapshotReady = fs.existsSync(SNAPSHOT_CACHE_FILE);
+      res.json({
+        ok: true,
+        staleness,
+        pushSecurity: {
+          dingtalkEnabled: pushCfg.dingtalkEnabled,
+          dingtalkMode: !pushCfg.dingtalkWebhook
+            ? 'unconfigured'
+            : pushCfg.hasDingtalkSecret
+              ? 'signed_hmac'
+              : 'keyword_only',
+          hasDingtalkSecret: pushCfg.hasDingtalkSecret,
+          hasFeishuSecret: pushCfg.hasFeishuSecret,
+        },
+        pit: {
+          datasetLoaded: Boolean(pitDs && pitDs.stockCount > 0),
+          stockCount: pitDs?.stockCount ?? 0,
+          generatedAt: pitDs?.generatedAt ?? null,
+          delistedStressLoaded: delisted.loaded,
+          delistedStressCount: delisted.count,
+        },
+        cache: {
+          memoryEntries: resultCache.size,
+          diskSnapshotReady,
+        },
+        slippageFillsCount: archive.brokerFills?.length ?? 0,
+        liquidityGuardDefaultPct: 2,
+      });
+    } catch (err) {
+      res.status(500).json({
+        ok: false,
+        error: err instanceof Error ? err.message : '读取系统健康状态失败',
+      });
+    }
+  });
+
+  app.post('/api/liquidity-check', (req, res) => {
+    const body = (req.body || {}) as {
+      shares?: number;
+      price?: number;
+      avg20dTurnoverRmb?: number;
+      maxParticipationPct?: number;
+    };
+    const result = applyLiquidityParticipationCap({
+      shares: Number(body.shares) || 0,
+      price: Number(body.price) || 0,
+      avg20dTurnoverRmb: body.avg20dTurnoverRmb ?? null,
+      maxParticipationPct:
+        typeof body.maxParticipationPct === 'number' ? body.maxParticipationPct : 0.02,
+    });
+    res.json({ ok: true, result });
   });
 
   app.all('/api/intraday-overview', async (req, res) => {

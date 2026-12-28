@@ -22,6 +22,7 @@ import {
   LiveHistoryHeldPosition,
   V9LiveHistoryArchive,
 } from '../quant/types';
+import { SlippageReconciliationCard } from './SlippageReconciliationCard';
 
 interface LivePerformanceApiResponse {
   ok: boolean;
@@ -838,6 +839,8 @@ export const LivePerformanceTab: React.FC<LivePerformanceTabProps> = ({
           </div>
         )}
       </section>
+
+      <SlippageReconciliationCard defaultDate={result.dailyReview.date} />
     </div>
   );
 };

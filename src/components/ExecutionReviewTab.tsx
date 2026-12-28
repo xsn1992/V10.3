@@ -6,6 +6,7 @@ import {
   scaleRealLotOrdersToCompounded,
   shouldDefaultFixedPrincipal,
 } from '../quant/livePrincipalSizing';
+import { SystemHealthBanner } from './SystemHealthBanner';
 
 export interface DailyRunLogItem {
   id: string;
@@ -160,6 +161,7 @@ export const ExecutionReviewTab: React.FC<ExecutionReviewTabProps> = ({
 
   return (
     <div className="space-y-6">
+      <SystemHealthBanner />
       {/* T+1 Execution Orders Table */}
       <section className="bg-white border border-slate-200 rounded-lg p-5">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
@@ -171,7 +173,7 @@ export const ExecutionReviewTab: React.FC<ExecutionReviewTabProps> = ({
             </h2>
             <p className="text-xs text-slate-500 mt-0.5 font-mono tabular-nums">
               {result.config.useV10Alpha || result.config.useV9Alpha
-                ? `T 收盘 (${result.dailyReview.date}) 生成信号 → T+1 09:35–09:40 真实分钟线 TWAP 先卖后买（严禁 09:30 与 14:50–15:00 交易，新开仓限价 ≤ 昨收×1.025） · 计算本金 ¥${Math.round(activeCapitalDisplay).toLocaleString()} (复利净值 ¥${Math.round(result.dailyReview.dailyNav).toLocaleString()}) · 严格100股整手取整`
+                ? `T 收盘 (${result.dailyReview.date}) 生成信号 → T+1 首根5m线(09:35时间戳即 09:30–09:35 TWAP 区间)先卖后买，实盘避免09:30单笔市价竞价，严禁14:50–15:00尾盘交易 · 新开仓限价 ≤ 昨收×1.025 · 计算本金 ¥${Math.round(activeCapitalDisplay).toLocaleString()} (复利净值 ¥${Math.round(result.dailyReview.dailyNav).toLocaleString()}) · 严格100股整手取整`
                 : `T 收盘 (${result.dailyReview.date}) 生成信号 → T+1 09:30 连续竞价先卖 / 09:35 资金回笼后买入（新开仓个股限价 ≤ 昨收×1.025） · 计算资产 ¥${Math.round(activeCapitalDisplay).toLocaleString()} · 严格100股整手取整`}
             </p>
           </div>

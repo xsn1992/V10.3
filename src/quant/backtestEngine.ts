@@ -1099,9 +1099,9 @@ export const DEFAULT_V10_STEADY_TUNING: V6TuningParams = {
   satSmMax20TanhScale: 0.0,
 };
 
-// Verified Round-12 champion 8-sleeve Top-7 ensemble (ENS_ult8_iv120, causal monthly 120d inv-vol rebalanced, zero lookahead):
-// 1,262 => 40.79% / -13.85% / Sh 2.08 / Cal 2.95 / Y26 +18.00% (Equal 1/8: 40.86% / -13.87% | BH: 40.71% / -14.00%)
-// E800  => 37.46% / -16.30% / Sh 1.93 / Cal 2.30 / Y26 +11.55% (Equal 1/8: 37.45% / -16.40% | BH: 37.38% / -16.68%)
+// Finalized Option A (hold=2, bond/cash ETF 3d lock eh3, std 万2.5+¥5+0.05% stamp, historical limits, single-layer slippage) — run 8363768:
+// PROD_V10_AS_IS (TWAP + ETF/no-min +5bps): 1,262 => 41.74% / -15.83% / Sh 2.06 / Cal 2.64 / Y26 +11.66%
+// SA_r22_eh3_s5  (flat +5bps baseline):     1,262 => 39.13% / -18.54% / Cal 2.11 / Y26 +11.00% | E800 => 36.46% / -19.13% / Cal 1.91 / Y26 +5.70%
 export const V10_ULT8_SLEEVES: Array<{ id: string; tuning: V6TuningParams }> = [
   { id: 'v10_1_linear', tuning: { ...DEFAULT_V10_TUNING } },
   {
@@ -8753,7 +8753,7 @@ export function runBacktest(
       `第 ${epoch} 轮自学习已完成（${
         config.useV10Alpha && config.useV4StockAlpha && config.useV3AlphaEnhancement
           ? config.v10Profile === 'ensemble'
-            ? 'v10.3 八核 Top-7 集成旗舰 (ENS_ult8_iv120)：8 个子策略（原6核 + relu_w75_off65 + relu_w100_off65）按月度因果 120 日波动率倒数动态再平衡，实盘以单一 ¥10万账户合并目标权重、100股整手、≤10只持仓无杠杆执行（1,262: 40.79%/-13.85%/Sh 2.08/Cal 2.95/26年+18.00%；E800: 37.46%/-16.30%/Sh 1.93/Cal 2.30/26年+11.55%）'
+            ? 'v10.3 八核 Top-7 集成旗舰 (ENS_ult8_iv120)：8 个子策略（原6核 + relu_w75_off65 + relu_w100_off65）按月度因果 120 日波动率倒数动态再平衡，实盘以单一 ¥10万账户合并目标权重、100股整手、≤10只持仓无杠杆执行（个股hold=2 + 债/货ETF锁3日 + 万2.5+¥5 + +5bps兜底滑点 + 历史涨跌停；TWAP 实测 1,262: 41.74%/-15.83%/Sh 2.06/Cal 2.64/26年+11.66%；单层+5bps平滑基准 1,262: 39.13%/-18.54%/Cal 2.11，E800: 36.46%/-19.13%/Cal 1.91/26年+5.70%）'
             : config.v10Profile === 'steady'
               ? 'v10.2 稳健低回撤版：80%权益上限 + 单股12% + 纯二次折线 MAX(20) 分位(knee=0.75, w=1.0)，剩余20%自动泊车 T+0 国债/黄金/CTA（1,262: 32.58%/-12.17%/Cal 2.68；E800: 32.45%/-14.31%/26年+11.43%，双池差仅0.12%）'
               : 'v10.1 单核进取旗舰版 (prune_d75_iv35)：¥10万起始资金 · 严格≤10只持仓 + T-1收盘信号→09:35–09:40 TWAP先卖后买 + 禁用09:30与14:50–15:00竞价窗口 + 零前视无杠杆（1,262: 39.85%/-17.82%/Sh 1.96；E800: 34.64%/-17.08%）'
