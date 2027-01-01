@@ -2,7 +2,7 @@
   "strategyVersion": "v10",
   "strategyLabel": "v10.0 零前视10万实盘Alpha",
   "initialCapital": 100000,
-  "updatedAt": "2027-01-01 15:05:02",
+  "updatedAt": "2027-01-01 16:00:03",
   "lastSummarySentDate": "2026-12-31",
   "dispatchedKeys": [
     "T|2026-12-23|002887.SZ|REDUCE|09:35:00",
@@ -36056,6 +36056,20 @@
   ],
   "runLogs": [
     {
+      "runId": "run-53109399717",
+      "runAtCst": "2027-01-01 16:00:03",
+      "marketDate": "2026-12-31",
+      "clockText": "16:00:03",
+      "source": "github_actions",
+      "status": "checked_hold",
+      "quotesUpdated": true,
+      "tradesDetected": 3,
+      "pushedTrades": 0,
+      "pushedOrders": 0,
+      "dailySummarySent": false,
+      "note": "监控正常 · 当日暂持仓 4 只，未触发新买卖"
+    },
+    {
       "runId": "run-53090497048",
       "runAtCst": "2027-01-01 15:05:02",
       "marketDate": "2026-12-31",
@@ -37152,20 +37166,6 @@
       "runAtCst": "2026-12-30 13:40:02",
       "marketDate": "2026-12-30",
       "clockText": "13:40:02",
-      "source": "github_actions",
-      "status": "checked_hold",
-      "quotesUpdated": true,
-      "tradesDetected": 1,
-      "pushedTrades": 0,
-      "pushedOrders": 0,
-      "dailySummarySent": false,
-      "note": "监控正常 · 当日暂持仓 4 只，未触发新买卖"
-    },
-    {
-      "runId": "run-52681731669",
-      "runAtCst": "2026-12-30 13:35:02",
-      "marketDate": "2026-12-30",
-      "clockText": "13:35:02",
       "source": "github_actions",
       "status": "checked_hold",
       "quotesUpdated": true,
